@@ -22,10 +22,11 @@ run_worker_first = true
 binding = "DB"
 database_name = "dagbog"
 
-# Login via Cloudflare Access, se src/access.js. Ingen af værdierne er hemmelige.
+# Login via Cloudflare Access, se src/access.js. Ingen af værdierne er hemmelige, men repoet er offentligt,
+# så e-mailen står kun som SHA-256 af adressen med små bogstaver.
 # ACCESS_AUD er porteføljens Access-app, som ejer login på christianvilladsen.dk.
 [vars]
-ALLOWED_EMAIL = "christian.villadsen@yahoo.dk"
+ALLOWED_EMAIL_SHA256 = "d59c86837ccaba65f5b4cef208cfbb8cd2c06b6a3097f3489013558bf5d4a064"
 ACCESS_TEAM_DOMAIN = "https://christian-villadsen.cloudflareaccess.com"
 ACCESS_AUD = "888c0848287006ced2cceb2c45645bd31f851a251ca4a0c6a572559f6e123e84"
 

@@ -103,7 +103,7 @@ const ugesoejler = (type, maal) => (w, h) => {
     if (i % Math.ceil(34 / b) === 0) s += `<text x="${x + br / 2}" y="${h - 6}" text-anchor="middle">${+u.id.slice(6)}</text>`;
     s += `<rect class="fang" x="${v + i * b}" y="${o}" width="${b}" height="${bund - o}" data-tip="Uge ${+u.id.slice(6)}, fra ${kort(u.mandag)}${igang ? ' (i gang)' : ''}\n${n1(u[type])} km"/>`;
   });
-  if (maal) s += `<path class="plan" style="pointer-events:none" d="M${v} ${y(maal)}H${w}"/><text class="staerk" x="${w}" y="${y(maal) - 7}" text-anchor="end">${n0(maal)} km</text>`;
+  if (maal) s += `<path class="plan" style="pointer-events:none" d="M${v} ${y(maal)}H${w}"/>`;
   return s;
 };
 const vaegtgraf = dage => (w, h) => {
@@ -270,7 +270,7 @@ const sider = {
     const uge = B.uger(D.akt, idag, idag)[0];
     return `<h1>${c.titel}</h1><p class="lede">${c.under}</p>
       <section class="ark hero"><h2>Kilometer i alt i ${aar}</h2>${noegletal([['Denne uge', n0(uge.cykling) + ' km'], m.M && ['Skal nås pr. uge', n0(m.kraevetUge) + ' km'], m.M && m.d < m.D && ['Prognose for året', n0(m.prognose) + ' km'], m.M && ['Af målet', n0(m.A / m.M * 100) + ' %']])}${graf('cykel', 340, cykelgraf, `Kørte kilometer i alt i ${aar}`)}${m.M ? maalForklaring(m) : ''}</section>
-      <section class="ark"><h2>Cykling pr. uge</h2>${m.M ? `<p class="lille">Den stiplede linje er det, der skal køres pr. uge for at nå målet jævnt.</p>` : ''}${graf('cykel-uge', 230, ugesoejler('cykling', m.M && m.jaevnUge), 'Cykling pr. uge')}</section>
+      <section class="ark"><h2>Cykling pr. uge</h2>${m.M ? `<p class="lille">Den stiplede linje er ${n0(m.jaevnUge)} km, det der skal køres pr. uge for at nå målet jævnt.</p>` : ''}${graf('cykel-uge', 230, ugesoejler('cykling', m.M && m.jaevnUge), 'Cykling pr. uge')}</section>
       <div class="to"><section class="ark"><h2>Løb pr. uge</h2><p class="stort">${n0(km)} km <span>på ${antal(loeb.length, 'tur', 'ture')} i ${aar}</span></p>${graf('loeb-uge', 200, ugesoejler('loeb'), 'Løb pr. uge')}</section>
       <section class="ark"><h2>Styrketræning</h2><p class="stort">${naaet} af ${uger.length} <span>hele uger med mindst ${sm} pas</span></p><p class="lille">Én prik er ét pas. Denne uge: ${uge.styrke} af ${sm}.</p>${styrkeprikker(12)}</section></div>
       <section class="ark"><h2>Seneste aktiviteter</h2><div class="rul"><table><thead><tr><th>Dag</th><th style="text-align:left">Aktivitet</th><th>Km</th><th>Tid</th></tr></thead><tbody>${iaar.slice(-10).reverse().map(p => `<tr><td>${kort(p.dato)}</td><td style="text-align:left">${esc(p.navn || B.NAVN[p.type])}${p.indendoers ? ' <small>inde</small>' : ''}</td><td>${p.km ? n1(p.km) : ''}</td><td>${varighed(p.minutter)}</td></tr>`).join('')}</tbody></table></div></section>`;

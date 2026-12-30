@@ -137,4 +137,5 @@ label { font-size: 14px; font-weight: 600; display: block; } input, select, text
   .kalender { grid-template-columns: 26px repeat(7, minmax(0, 1fr)); } .timer span { right: 4px; } .post { padding: 0; } .post span { display: none; } .loes .post { min-height: 16px; }
   table { font-size: 14px; } td, th { padding-left: 8px; }
   .maaned { gap: 3px; } .maaned button { padding: 5px; min-height: 60px; border-radius: 8px; } .noegle { gap: 14px 28px; } .noegle dd { font-size: 22px; }
+  .maaneder { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; } .maaneder > .ark { grid-column: 1 / -1; } .maaneder > .kommer { grid-column: auto; padding: 12px; } .kommer h2 { font-size: 15px; }
 }

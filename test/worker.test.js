@@ -69,7 +69,7 @@ test('kun et rigtigt signeret token til den rigtige konto og app giver adgang', 
   const b64 = x => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
   const k = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   const jwk = { ...(await crypto.subtle.exportKey('jwk', k.publicKey)), kid: 'k' };
-  const env = { ALLOWED_EMAIL: 'a@b.dk', ACCESS_TEAM_DOMAIN: 'https://t.example', ACCESS_AUD: 'aud' }, hent = async () => Response.json({ keys: [jwk] });
+  const env = { ALLOWED_EMAIL_SHA256: '14683d88481ac34d430f390f08ceab111c960cc1466e2a35eec98f914661f18d', ACCESS_TEAM_DOMAIN: 'https://t.example', ACCESS_AUD: 'aud' }, hent = async () => Response.json({ keys: [jwk] });
   const ok = { email: 'a@b.dk', aud: ['aud'], iss: 'https://t.example', exp: Date.now() / 1000 + 60 };
   const proev = async (krop, roer = false) => {
     const d = `${b64({ alg: 'RS256', kid: 'k' })}.${b64(krop)}`;
@@ -77,6 +77,8 @@ test('kun et rigtigt signeret token til den rigtige konto og app giver adgang', 
     return loggetInd(new Request('https://x.dk', { headers: { Cookie: `dagbog_adgang=${d}.${s}` } }), env, hent);
   };
   assert.equal(await proev(ok), true);
+  assert.equal(await proev({ ...ok, email: 'A@B.dk' }), true);
+  assert.equal(await proev({ ...ok, email: undefined }), false);
   assert.equal(await proev(ok, true), false);
   assert.equal(await proev({ ...ok, email: 'c@d.dk' }), false);
   assert.equal(await proev({ ...ok, aud: ['anden'] }), false);

@@ -36,14 +36,16 @@ async function email(token, env, hent) {
   return await crypto.subtle.verify(alg.name, key, bytes(s), new TextEncoder().encode(`${h}.${p}`)) ? krop.email : null;
 }
 
+const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
 export async function loggetInd(request, env, hent = fetch) {
   if (env.UDEN_LOGIN === 'ja') return true;
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !env.ALLOWED_EMAIL) return false;
+  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !env.ALLOWED_EMAIL_SHA256) return false;
   const cookies = request.headers.get('Cookie') || '';
   const cookie = n => new RegExp(`(?:^|;\\s*)${n}=([^;]+)`).exec(cookies)?.[1];
   for (const t of [request.headers.get('Cf-Access-Jwt-Assertion'), cookie(COOKIE), cookie('CF_Authorization')]) {
     if (!t) continue;
-    try { if ((await email(t, env, hent))?.toLowerCase() === env.ALLOWED_EMAIL.toLowerCase()) return true; } catch { /* prøv næste */ }
+    try { const e = await email(t, env, hent); if (e && await sha256(e.toLowerCase()) === env.ALLOWED_EMAIL_SHA256) return true; } catch { /* prøv næste */ }
   }
   return false;
 }
