@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dagbog</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#efe6d6">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='3' width='24' height='26' rx='4' fill='%23fffaf1' stroke='%231f1b16' stroke-width='2'/><path d='M9 3v26' stroke='%231f1b16' stroke-width='2'/><path d='M19 24v-4' stroke='%231f1b16' stroke-width='2'/><path d='M19 7l5 7h-2.500l3.500 6H13l3.500-6H14z' fill='%231f9d5c'/></svg>">
+  <link rel="stylesheet" href="dagbog.css">
+</head>
+<body>
+  <header class="top">
+    <a class="mark" href="#overblik">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="3" width="24" height="26" rx="4" fill="#fffaf1" stroke="#1f1b16" stroke-width="2"/><path d="M9 3v26M19 24v-4" stroke="#1f1b16" stroke-width="2"/><path d="M19 7l5 7h-2.500l3.500 6H13l3.500-6H14z" fill="#1f9d5c"/></svg>
+      <span>Dagbog</span>
+    </a>
+    <nav class="faner" aria-label="Sider">
+      <a href="#overblik">Overblik</a><a href="#aktivitet">Aktivitet</a><a href="#vaegt">Vægt</a><a href="#tid">Tid</a><a href="#rapport">Rapport</a>
+    </nav>
+    <div class="ude"><a href="/projekter/">Alle projekter</a><a href="/dagbog/log-ud">Log ud</a></div>
+  </header>
+  <p class="besked" id="besked" role="status" hidden></p>
+  <main id="side" tabindex="-1"><p class="daemp">Henter din dagbog …</p></main>
+  <dialog id="dialog" aria-labelledby="dialog-titel"></dialog>
+  <div id="tip" role="tooltip" hidden></div>
+  <script src="beregn.js"></script>
+  <script src="eksempel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

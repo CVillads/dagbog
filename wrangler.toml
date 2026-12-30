@@ -1,0 +1,34 @@
+name = "dagbog"
+main = "src/worker.js"
+compatibility_date = "2026-10-01"
+
+# Ligger på christianvilladsen.dk/dagbog/. Domænet ejes af workeren stock-portfolio (repoet Stock_Portfolio);
+# en route kører før dens custom domain, så alt under /dagbog kommer hertil. Samme mønster som repoet budget.
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "christianvilladsen.dk/dagbog", zone_name = "christianvilladsen.dk" },
+  { pattern = "christianvilladsen.dk/dagbog/*", zone_name = "christianvilladsen.dk" },
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Workeren er login-muren og ser alle kald først.
+run_worker_first = true
+
+# Uden database_id opretter wrangler (4.45 eller nyere) selv databasen ved første deploy.
+[[d1_databases]]
+binding = "DB"
+database_name = "dagbog"
+
+# Login via Cloudflare Access, se src/access.js. Ingen af værdierne er hemmelige.
+# ACCESS_AUD er porteføljens Access-app, som ejer login på christianvilladsen.dk.
+[vars]
+ALLOWED_EMAIL = "christian.villadsen@yahoo.dk"
+ACCESS_TEAM_DOMAIN = "https://christian-villadsen.cloudflareaccess.com"
+ACCESS_AUD = "888c0848287006ced2cceb2c45645bd31f851a251ca4a0c6a572559f6e123e84"
+
+# Træning og vægt fra Garmin og Hevy. Kræver secrets GARMIN_NOEGLE og HEVY_NOEGLE; mangler en, springes den over.
+[triggers]
+crons = ["0 */3 * * *"]

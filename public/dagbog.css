@@ -1,0 +1,112 @@
+/* Samme udtryk som galleriet på christianvilladsen.dk: varm beige, papir, Inter. */
+@font-face { font-family: Inter; src: url(inter.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root {
+  --bg: #efe6d6; --bg-center: #f8f2e7; --bg-edge: #e4d6bd;
+  --text: #1f1b16; --text-2: #6b6255; --line: #d9ccb5; --paper: #fffaf1;
+  --cykling: #00897b; --loeb: #d0245e; --styrke: #7a4b8c; --vaegt: #3f7fbf;
+  --arbejde: #3f7fbf; --traening: #f28a00; --projekter: #00897b; --socialt: #e87fa8; --hjem: #1f9d5c;
+  --soevn: #7a4b8c; --fritid: #d9a400; --transport: #d0245e; --andet: #8b8373; --tom: #e9deca;
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body {
+  margin: 0; min-height: 100vh; overflow-x: clip; color: var(--text);
+  background: var(--bg) radial-gradient(ellipse 90% 70% at 30% 20%, var(--bg-center) 0%, var(--bg) 55%, var(--bg-edge) 100%) fixed;
+  font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--cykling); outline-offset: 3px; border-radius: 6px; }
+main:focus { outline: none; }
+.top, main, .besked { max-width: 1180px; margin: 0 auto; padding-inline: 28px; }
+.top { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; padding-top: 22px; }
+.mark { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 18px; }
+.faner { display: flex; gap: 4px; }
+.faner a { padding: 10px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 15px; color: var(--text-2); }
+.faner a:hover { color: var(--text); }
+.faner a[aria-current] { background: var(--text); color: var(--paper); }
+.ude { margin-left: auto; display: flex; gap: 18px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.ude a { text-decoration: none; padding-block: 10px; } .ude a:hover { color: var(--text); }
+.besked { margin-top: 14px; font-size: 14px; color: var(--text-2); }
+main { padding-top: clamp(28px, 5vw, 56px); padding-bottom: 72px; }
+
+h1 { margin: 0; font-size: clamp(32px, 5vw, 56px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; max-width: 20ch; text-wrap: balance; }
+h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; font-weight: 750; line-height: 1.2; }
+.lede { margin: 16px 0 0; color: var(--text-2); font-size: 18px; max-width: 62ch; }
+.daemp { color: var(--text-2); } small, .lille { font-size: 14px; color: var(--text-2); }
+.ark { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 24px 26px; margin-top: 18px; }
+.ark > p { margin: 6px 0 0; max-width: 68ch; }
+.tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } .to { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.tre > .ark, .to > .ark { display: flex; flex-direction: column; }
+.tre .graf, .tre .prikker { margin-top: auto; padding-top: 16px; }
+.hero { margin-top: 32px; }
+.noegle { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 22px 0 0; }
+.noegle div { display: flex; flex-direction: column-reverse; } .noegle dt { font-size: 14px; color: var(--text-2); }
+.noegle dd { margin: 0; font-size: 26px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
+.stort { font-size: 40px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 10px 0 0 !important; }
+.stort span { font-size: 17px; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
+
+.graf { margin-top: 18px; } .graf svg { display: block; width: 100%; overflow: visible; }
+.graf text { font: 13px Inter, system-ui, sans-serif; fill: var(--text-2); }
+.graf .staerk { fill: var(--text); font-weight: 700; }
+.graf .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.bund { margin-top: auto; padding-top: 16px; }
+.to .prikker { margin-top: 0; }
+.rul { margin-top: 14px; }
+.gitter { stroke: var(--line); stroke-width: 1; } .plan { stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; fill: none; }
+.streg { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.fang { fill: transparent; } .fang:hover { fill: rgba(31, 27, 22, .07); }
+.prikker { display: flex; gap: 6px; align-items: flex-end; }
+.prikker > span { flex: 1; max-width: 34px; display: flex; flex-direction: column-reverse; gap: 5px; align-items: center; }
+.prikker i { width: 100%; max-width: 20px; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); }
+.prikker i.paa { background: var(--styrke); border-color: var(--styrke); } .prikker small { font-size: 13px; }
+
+.vaelger { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 26px; }
+.gruppe { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--paper); }
+button { font: inherit; color: inherit; cursor: pointer; }
+.gruppe button, .rund, .knap { min-height: 44px; border: 0; background: none; border-radius: 999px; padding: 0 16px; font-weight: 600; font-size: 15px; }
+.gruppe button[aria-pressed=true], .knap { background: var(--text); color: var(--paper); }
+.rund { width: 44px; padding: 0; border: 1px solid var(--line); background: var(--paper); font-size: 18px; } .rund:disabled { opacity: .35; cursor: default; }
+.knap.stille { background: none; color: var(--text); border: 1px solid var(--line); } .knap.sidst { margin-left: auto; }
+.skift { display: flex; align-items: center; gap: 12px; } .vaelger strong { min-width: 9em; text-align: center; }
+
+.kalender { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); margin-top: 18px; }
+.kalender .hoved { text-align: center; font-size: 14px; font-weight: 600; padding-bottom: 8px; } .kalender .idag { color: var(--cykling); }
+.kalender .loes { display: flex; flex-direction: column; gap: 2px; padding: 0 2px 6px; }
+.timer, .dag { position: relative; height: 720px; } .timer span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 13px; color: var(--text-2); }
+.dag { border-left: 1px solid var(--line); background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 12.5%); }
+.post { border: 0; border-radius: 5px; padding: 3px 6px; text-align: left; font-size: 13px; line-height: 1.2; overflow: hidden; color: var(--text); background: color-mix(in srgb, var(--k) 34%, var(--paper)); box-shadow: inset 4px 0 var(--k); }
+.dag .post { position: absolute; left: 2px; right: 2px; } .post span { padding-left: 4px; }
+.maaned { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 18px; }
+.maaned > b { font-size: 14px; font-weight: 600; text-align: center; color: var(--text-2); }
+.maaned button { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 12px; background: none; padding: 8px; min-height: 84px; text-align: left; font-size: 14px; font-weight: 600; } .maaned button:hover { border-color: var(--text-2); }
+.stak { display: flex; gap: 2px; height: 20px; border-radius: 5px; overflow: hidden; background: var(--tom); } .stak i { background: var(--k); } .maaned .stak { margin-top: auto; }
+.aar { display: grid; grid-template-columns: auto 1fr auto; gap: 10px 14px; align-items: center; margin-top: 18px; }
+.aar button { min-height: 44px; background: none; border: 0; text-align: left; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.fordeling { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 18px; }
+.fordeling svg { width: 100%; max-width: 260px; margin: auto; display: block; } .fordeling svg text { font: 800 26px Inter, sans-serif; letter-spacing: -.03em; fill: var(--text); } .fordeling svg .u { font: 500 13px Inter, sans-serif; letter-spacing: 0; fill: var(--text-2); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } th { font-size: 14px; font-weight: 500; color: var(--text-2); text-align: right; padding: 0 0 6px 10px; } th:first-child { text-align: left; padding-left: 0; }
+td { border-top: 1px solid var(--line); padding: 8px 0 8px 10px; text-align: right; } td:not(:first-child) { white-space: nowrap; } td:first-child { text-align: left; padding-left: 0; } td i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--k); margin-right: 9px; }
+.liste { margin: 14px 0 0; padding-left: 1.2em; } .liste li { margin-top: 8px; max-width: 68ch; }
+.note { border-radius: 14px; background: #f3e9d7; padding: 16px 18px; white-space: pre-line; max-width: 72ch !important; margin-top: 14px !important; }
+details { margin-top: 18px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; } summary::before { content: "+"; width: 1.2em; } [open] > summary::before { content: "−"; }
+.formel { font-family: "STIX Two Math", Cambria, Georgia, serif; font-size: 19px; margin: 8px 0; line-height: 1.7; } details p { max-width: 70ch; }
+.rul { overflow-x: auto; }
+
+dialog { border: 1px solid var(--line); border-radius: 22px; background: var(--paper); color: inherit; padding: 26px; width: min(460px, calc(100vw - 32px)); } dialog::backdrop { background: rgba(31, 27, 22, .4); }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; } form > * { grid-column: span 2; } form > .halv { grid-column: span 1; }
+label { font-size: 14px; font-weight: 600; display: block; } input, select { width: 100%; font: 16px Inter, system-ui, sans-serif; min-height: 44px; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; }
+.knapper { display: flex; gap: 10px; flex-wrap: wrap; } .fejl { color: #b01c4e; margin: 0; }
+#tip { position: fixed; z-index: 9; pointer-events: none; max-width: 260px; background: var(--text); color: var(--paper); border-radius: 10px; padding: 8px 11px; font-size: 14px; line-height: 1.4; white-space: pre-line; }
+
+@media (max-width: 860px) {
+  .top, main, .besked { padding-inline: 16px; }
+  .top { padding-top: 14px; } .faner { order: 3; width: 100%; overflow-x: auto; margin-inline: -4px; } .faner a { padding-inline: 11px; font-size: 14px; flex: none; } .skift { width: 100%; justify-content: space-between; }
+  .tre, .to { grid-template-columns: minmax(0, 1fr); gap: 0; } .ark { padding: 20px 16px; border-radius: 18px; }
+  .fordeling { grid-template-columns: minmax(0, 1fr); gap: 20px; } .knap.sidst { margin-left: 0; }
+  .kalender { grid-template-columns: 26px repeat(7, minmax(0, 1fr)); } .timer span { right: 4px; } .post { padding: 0; } .post span { display: none; } .loes .post { min-height: 16px; }
+  table { font-size: 14px; } td, th { padding-left: 8px; }
+  .maaned { gap: 3px; } .maaned button { padding: 5px; min-height: 60px; border-radius: 8px; } .noegle { gap: 14px 28px; } .noegle dd { font-size: 22px; }
+}

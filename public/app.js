@@ -1,0 +1,299 @@
+// Dagbogens sider. Tallene regnes ud i beregn.js; her tegnes de.
+{
+const B = Beregn;
+// Målene. Et nyt år eller mål tilføjes her.
+const MAAL = { 2027: { cykling: 10000, styrke: 3 } };
+const KAT = { arbejde: 'Arbejde', traening: 'Træning', projekter: 'Projekter og læring', socialt: 'Familie og venner', hjem: 'Hjem og indkøb', soevn: 'Søvn', fritid: 'Fritid', transport: 'Transport', andet: 'Andet' };
+const MDR = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+const DAGE = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
+
+const $ = id => document.getElementById(id), side = $('side'), dialog = $('dialog'), tip = $('tip');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = [0, 1, 2].map(n => new Intl.NumberFormat('da-DK', { maximumFractionDigits: n, minimumFractionDigits: n === 2 ? 2 : 0 }));
+const n0 = x => nf[0].format(Math.round(x) || 0), n1 = x => nf[1].format(x);
+const fast1 = x => x.toLocaleString('da-DK', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fortegn = (x, f) => (x > 0 ? '+' : x < 0 ? '−' : '') + f(Math.abs(x));
+const varighed = m => { m = Math.round(m); const t = Math.floor(m / 60), r = m % 60; return t && r ? `${t} t ${r} min` : t ? `${t} t` : `${r} min`; };
+const dag = d => +d.slice(8), md = d => MDR[+d.slice(5, 7) - 1], stor = s => s[0].toUpperCase() + s.slice(1);
+const kort = d => `${dag(d)}. ${md(d).slice(0, 3)}`, lang = d => `${DAGE[B.ugedag(d)]} den ${dag(d)}. ${md(d)}`;
+const antal = (n, en, flere) => `${n} ${n === 1 ? en : flere}`;
+
+let eksempel = document.documentElement.hasAttribute('data-eksempel'), raa = null, D = null, idag = '', aar = '';
+let slags = 'uge', valgt = '';
+
+function klargoer() {
+  const akt = B.udenDubletter(raa.aktiviteter);
+  D = { akt, tid: raa.tid, poster: B.tidsposter(raa.tid, akt), vaegt: B.vaegt(raa.vaegt), noter: Object.fromEntries(raa.ugenoter.map(n => [n.id, n.tekst])) };
+}
+const ikkeInde = () => Object.assign(new Error('Du er ikke logget ind længere.'), { ude: true });
+async function api(o) {
+  const r = await fetch('api/data', { ...o, credentials: 'same-origin', cache: 'no-store' });
+  if (r.status === 401) throw ikkeInde();
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw new Error(j?.error || 'Serveren svarede ikke som ventet.');
+  return j;
+}
+async function gem(krop) {
+  if (!eksempel) {
+    const r = await api({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(krop) });
+    if (r.afvist.length) throw new Error(stor(r.afvist[0].fejl) + '.');
+    raa = await api();
+  } else {
+    for (const p of krop.tid || []) raa.tid = [...raa.tid.filter(q => q.id !== p.id), { ...p, minutter: p.start && p.slut ? ((B.min(p.slut) - B.min(p.start) + 1440) % 1440 || 1440) : p.minutter }];
+    for (const p of krop.slet || []) raa.tid = raa.tid.filter(q => q.id !== p.id);
+  }
+  klargoer(); tegn();
+}
+async function start() {
+  if (eksempel) { idag = Eksempel.idag; raa = structuredClone(Eksempel.data); }
+  else {
+    idag = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+    try { raa = await api(); } catch (e) {
+      if (e.ude) { location.href = '/dagbog/log-ind'; return; }
+      side.innerHTML = `<h1>Dagbogen kunne ikke hentes</h1><p class="lede">${esc(e.message)}</p><p><button class="knap" data-goer="igen">Prøv igen</button></p>`; return;
+    }
+  }
+  aar = idag.slice(0, 4); valgt = idag;
+  const fejl = Object.entries(raa.status || {}).filter(([, s]) => s.fejl).map(([n, s]) => `${stor(n)} kunne ikke hentes (${s.fejl}). Seneste gode hentning: ${s.ok ? kort(s.ok.slice(0, 10)) : 'ingen endnu'}.`);
+  const b = $('besked');
+  b.textContent = eksempel ? `Eksempel med opdigtede tal, vist som om det er ${lang(idag)} ${aar}.` : fejl.join(' ');
+  b.hidden = !b.textContent;
+  klargoer(); tegn();
+}
+
+// --- Grafer. Hver graf tegnes i sin egen bredde, og en usynlig kolonne pr. punkt giver tallene ved berøring.
+const grafer = {};
+const graf = (id, hoejde, tegner, navn) => { grafer[id] = { hoejde, tegner, navn }; return `<div class="graf" data-graf="${id}" style="height:${hoejde}px"></div>`; };
+const linje = pkt => 'M' + pkt.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+const trin = max => { const r = max / 4, p = 10 ** Math.floor(Math.log10(r)); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= r); };
+const obs = new ResizeObserver(l => l.forEach(e => tegnGraf(e.target)));
+function tegnGraf(el) {
+  const g = grafer[el.dataset.graf], w = el.clientWidth; if (!g || !w) return;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${g.hoejde}" height="${g.hoejde}" role="img" aria-label="${esc(g.navn)}">${g.tegner(w, g.hoejde)}</svg>`;
+}
+
+function cykelgraf(w, h) {
+  const m = B.maal(D.akt, 'cykling', aar, MAAL[aar]?.cykling || 0, idag), data = B.akkumuleret(D.akt, 'cykling', aar, idag);
+  const v = 48, o = 16, bund = h - 26, hoejre = w - 14, top = Math.max(m.M, m.prognose, 100) * 1.1;
+  const x = d => v + d / m.D * (hoejre - v), y = k => bund - k / top * (bund - o), t = trin(top);
+  let s = '';
+  for (let k = 0; k <= top; k += t) s += `<line class="gitter" x1="${v}" x2="${hoejre}" y1="${y(k)}" y2="${y(k)}"/><text x="${v - 8}" y="${y(k) + 4}" text-anchor="end">${n0(k)}</text>`;
+  MDR.forEach((n, i) => { if (w > 620 || i % 3 === 0) s += `<text x="${x(B.dage(aar + '-01-01', `${aar}-${String(i + 1).padStart(2, '0')}-01`))}" y="${h - 6}">${n.slice(0, 3)}</text>`; });
+  if (m.M) s += `<path class="plan" d="M${x(0)} ${y(0)}L${x(m.D)} ${y(m.M)}"/><text class="halo" x="${x(m.D)}" y="${y(m.M * (w > 600 ? .66 : .3))}" text-anchor="end">Jævn plan til ${n0(m.M)} km</text>`;
+  if (m.A && m.d < m.D) s += `<path class="plan" style="stroke:var(--cykling)" d="M${x(m.d)} ${y(m.A)}L${x(m.D)} ${y(m.prognose)}"/><text class="halo" x="${x(m.D) - 8}" y="${y(Math.max(m.prognose, m.M)) - 10}" text-anchor="end">Prognose ${n0(m.prognose)} km</text>`;
+  s += `<path class="streg" stroke="var(--cykling)" d="${linje([[x(0), y(0)], ...data.map((p, i) => [x(i + 1), y(p.sum)])])}"/>`;
+  s += `<circle cx="${x(m.d)}" cy="${y(m.A)}" r="6" fill="var(--cykling)" stroke="var(--paper)" stroke-width="2"/><text class="staerk" x="${x(m.d) - 10}" y="${y(m.A) - 14}" text-anchor="${m.d / m.D > .15 ? 'end' : 'start'}">${n0(m.A)} km</text>`;
+  const b = (hoejre - v) / m.D;
+  return s + data.map((p, i) => `<rect class="fang" x="${x(i)}" y="${o}" width="${b}" height="${bund - o}" data-tip="${stor(lang(p.dato))}\n${n0(p.sum)} km i alt${p.dag ? `, ${n1(p.dag)} km den dag` : ''}${m.M ? `\nPlanen siger ${n0(m.M * (i + 1) / m.D)} km` : ''}"/>`).join('');
+}
+const ugesoejler = (type, maal) => (w, h) => {
+  const uger = B.uger(D.akt, aar + '-01-01', idag), v = 40, o = 22, bund = h - 26, top = Math.max(...uger.map(u => u[type]), maal || 0, 10) * 1.08, t = trin(top);
+  const y = k => bund - k / top * (bund - o), b = (w - v) / Math.max(uger.length, 12), br = Math.min(26, b - 2);
+  let s = '';
+  for (let k = 0; k <= top; k += t) s += `<line class="gitter" x1="${v}" x2="${w}" y1="${y(k)}" y2="${y(k)}"/><text x="${v - 8}" y="${y(k) + 4}" text-anchor="end">${n0(k)}</text>`;
+  uger.forEach((u, i) => {
+    const x = v + i * b + (b - br) / 2, y1 = y(u[type]), r = Math.min(4, bund - y1), igang = B.plus(u.mandag, 6) > idag;
+    if (u[type]) s += `<path fill="var(--${type})" ${igang ? 'opacity=".5"' : ''} d="M${x} ${bund}V${y1 + r}q0 ${-r} ${r} ${-r}h${br - 2 * r}q${r} 0 ${r} ${r}V${bund}z"/>`;
+    if (i % Math.ceil(34 / b) === 0) s += `<text x="${x + br / 2}" y="${h - 6}" text-anchor="middle">${+u.id.slice(6)}</text>`;
+    s += `<rect class="fang" x="${v + i * b}" y="${o}" width="${b}" height="${bund - o}" data-tip="Uge ${+u.id.slice(6)}, fra ${kort(u.mandag)}${igang ? ' (i gang)' : ''}\n${n1(u[type])} km"/>`;
+  });
+  if (maal) s += `<path class="plan" style="pointer-events:none" d="M${v} ${y(maal)}H${w}"/><text class="staerk" x="${w}" y="${y(maal) - 7}" text-anchor="end">${n0(maal)} km</text>`;
+  return s;
+};
+const vaegtgraf = dage => (w, h) => {
+  const l = D.vaegt.filter(p => p.dato > B.plus(idag, -dage) && p.dato <= idag); if (!l.length) return '';
+  const v = 40, o = 12, bund = h - 26, alle = l.flatMap(p => [p.kg, p.snit]), lo = Math.floor(Math.min(...alle) - .3), hi = Math.ceil(Math.max(...alle) + .3);
+  const fra = l[0].dato, n = Math.max(1, B.dage(fra, idag)), x = d => v + 6 + B.dage(fra, d) / n * (w - v - 16), y = k => bund - (k - lo) / (hi - lo) * (bund - o);
+  let s = '';
+  for (let k = lo; k <= hi; k += Math.max(1, Math.ceil((hi - lo) / 5))) s += `<line class="gitter" x1="${v}" x2="${w}" y1="${y(k)}" y2="${y(k)}"/><text x="${v - 8}" y="${y(k) + 4}" text-anchor="end">${k}</text>`;
+  s += l.map(p => `<circle cx="${x(p.dato)}" cy="${y(p.kg)}" r="4" fill="var(--vaegt)" opacity=".35"/>`).join('');
+  s += `<path class="streg" stroke="var(--vaegt)" d="${linje(l.map(p => [x(p.dato), y(p.snit)]))}"/>`;
+  s += `<text x="${v}" y="${h - 6}">${kort(fra)}</text><text x="${w}" y="${h - 6}" text-anchor="end">${kort(idag)}</text>`;
+  const b = Math.max(6, (w - v) / n);
+  return s + l.map(p => `<rect class="fang" x="${x(p.dato) - b / 2}" y="${o}" width="${b}" height="${bund - o}" data-tip="${stor(lang(p.dato))}\n${fast1(p.kg)} kg, 7-dages snit ${fast1(p.snit)} kg"/>`).join('');
+};
+function styrkeprikker(antalUger) {
+  const m = MAAL[aar]?.styrke || 3, uger = B.uger(D.akt, B.plus(idag, -7 * (antalUger - 1)), idag);
+  return `<div class="prikker">${uger.map(u => `<span role="img" aria-label="Uge ${+u.id.slice(6)}: ${antal(u.styrke, 'pas', 'pas')}" data-tip="Uge ${+u.id.slice(6)}, fra ${kort(u.mandag)}\n${antal(u.styrke, 'styrkepas', 'styrkepas')} af ${m}"><small>${+u.id.slice(6)}</small>${Array.from({ length: Math.max(m, u.styrke) }, (_, i) => `<i class="${i < u.styrke ? 'paa' : ''}"></i>`).join('')}</span>`).join('')}</div>`;
+}
+const orden = kat => Object.keys(KAT).filter(k => kat[k]);
+const stak = (poster, loft = 0) => { const s = B.prKategori(poster), sum = B.sum(poster, p => p.minutter); return `<span class="stak">${orden(s).map(k => `<i style="--k:var(--${k});flex:${s[k]}" data-tip="${KAT[k]}\n${varighed(s[k])}"></i>`).join('')}${loft > sum ? `<b style="flex:${loft - sum}"></b>` : ''}</span>`; };
+function fordeling(nu, sidst) {
+  const alt = nu.minutter; if (!alt) return '<p class="daemp">Der er ikke logget tid i perioden endnu.</p>';
+  let a = -Math.PI / 2;
+  const buer = orden(nu.kat).map(k => {
+    const v = nu.kat[k] / alt * 2 * Math.PI, til = a + Math.min(v, 6.283), p = (r, t) => `${(100 + r * Math.cos(t)).toFixed(2)} ${(100 + r * Math.sin(t)).toFixed(2)}`, st = v > Math.PI ? 1 : 0;
+    const d = `M${p(96, a)}A96 96 0 ${st} 1 ${p(96, til)}L${p(58, til)}A58 58 0 ${st} 0 ${p(58, a)}Z`; a += v;
+    return `<path d="${d}" fill="var(--${k})" stroke="var(--paper)" stroke-width="2" data-tip="${KAT[k]}\n${varighed(nu.kat[k])}, ${n0(nu.kat[k] / alt * 100)} %"/>`;
+  }).join('');
+  return `<div class="fordeling"><svg viewBox="0 0 200 200" role="img" aria-label="Fordeling af ${varighed(alt)}">${buer}<text x="100" y="104" text-anchor="middle">${n0(alt / 60)} t</text><text class="u" x="100" y="124" text-anchor="middle">logget</text></svg>
+    <table><thead><tr><th>Kategori</th><th>Tid</th><th>Andel</th>${sidst ? '<th>Ændring</th>' : ''}</tr></thead><tbody>${orden(nu.kat).sort((x, y) => nu.kat[y] - nu.kat[x]).map(k => `<tr><td><i style="--k:var(--${k})"></i>${KAT[k]}</td><td>${varighed(nu.kat[k])}</td><td>${n0(nu.kat[k] / alt * 100)} %</td>${sidst ? `<td>${sidst.minutter ? fortegn(Math.round(nu.kat[k] - (sidst.kat[k] || 0)), varighed) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
+
+// --- Siderne
+const noegletal = l => `<dl class="noegle">${l.filter(Boolean).map(([t, v]) => `<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+function cykeltekst() {
+  const M = MAAL[aar]?.cykling, m = B.maal(D.akt, 'cykling', aar, M || 0, idag);
+  if (!M) return { m, titel: `${n0(m.A)} km på cyklen i ${aar}`, under: MAAL[+aar + 1]?.cykling ? `Målet på ${n0(MAAL[+aar + 1].cykling)} km begynder 1. januar ${+aar + 1}.` : '' };
+  const f = Math.round(m.foran);
+  return { m, titel: m.A >= M ? `Målet er nået: ${n0(m.A)} km på cyklen` : f === 0 ? `${n0(m.A)} km på cyklen, præcis efter planen` : `${n0(m.A)} km på cyklen, ${n0(Math.abs(f))} km ${f > 0 ? 'foran' : 'bagud for'} planen`,
+    under: `Målet er ${n0(M)} km i ${aar}. ${m.d < m.D && m.A < M ? `Du skal køre ${n0(m.kraevetUge)} km om ugen resten af året. De seneste fire uger har du kørt ${n0(m.tempoUge)} km om ugen.` : ''}` };
+}
+function maalForklaring(m) {
+  return `<details><summary>Sådan regnes det</summary>
+    <p>Planen fordeler målet <i>M</i> = ${n0(m.M)} km jævnt over årets <i>D</i> = ${m.D} dage. Efter <i>d</i> = ${m.d} dage burde du altså have kørt</p>
+    <p class="formel">P(d) = M · d / D = ${n0(m.M)} · ${m.d} / ${m.D} = ${n0(m.plan)} km</p>
+    <p>Du har kørt <i>A</i> = ${n0(m.A)} km. Forskellen <i>A − P(d)</i> = ${fortegn(Math.round(m.foran), n0)} km er det, du er ${m.foran >= 0 ? 'foran' : 'bagud'}.</p>
+    ${m.d < m.D ? `<p>Der mangler <i>M − A</i> = ${n0(Math.max(0, m.M - m.A))} km på <i>D − d</i> = ${m.D - m.d} dage. Pr. uge bliver det</p>
+    <p class="formel">k = 7 · (M − A) / (D − d) = ${n0(m.kraevetUge)} km</p>
+    <p>Prognosen lader dit tempo fra de seneste 28 dage, <i>t</i> = ${n1(m.tempoUge / 7)} km om dagen, fortsætte resten af året:</p>
+    <p class="formel">Prognose = A + t · (D − d) = ${n0(m.A)} + ${n1(m.tempoUge / 7)} · ${m.D - m.d} ≈ ${n0(m.prognose)} km</p>
+    <p>Prognosen kender ikke årstiderne. Kører du mere om sommeren end om vinteren, er den for lav først på året og for høj sidst på sommeren. Af samme grund er det normalt at ligge lidt bagud for en jævn plan i marts.</p>` : ''}</details>`;
+}
+function vaegttekst() {
+  const l = D.vaegt.filter(p => p.dato <= idag), s = l[l.length - 1], h = B.haeldning(l, idag);
+  return { s, h, retning: h == null ? 'Retningen kan vises efter to uger med målinger.' : Math.abs(h) < .05 ? 'Stabil de seneste fire uger.' : `${h < 0 ? 'Falder' : 'Stiger'} med ${nf[2].format(Math.abs(h))} kg om ugen de seneste fire uger.` };
+}
+const tomt = '<p class="daemp">Ingen data endnu.</p>';
+const sider = {
+  overblik() {
+    if (!raa.tid.length && !raa.aktiviteter.length && !raa.vaegt.length) return `<h1>Din dagbog er klar</h1><p class="lede">Her er ingen data endnu. De kommer fra din daglige log og fra Garmin og Hevy, når de er koblet på. Du kan også begynde selv.</p><p class="knapper"><button class="knap" data-goer="ny">Tilføj tid</button><button class="knap stille" data-goer="eksempel">Se med eksempeltal</button></p>`;
+    const c = cykeltekst(), v = vaegttekst(), u = B.uger(D.akt, idag, idag)[0], sm = MAAL[aar]?.styrke || 3, r = B.rapport(D, 'uge', idag, idag);
+    const vaagen = r.nu.minutter - (r.nu.kat.soevn || 0), stoerst = orden(r.nu.kat).filter(k => k !== 'soevn').sort((a, b) => r.nu.kat[b] - r.nu.kat[a])[0];
+    return `<h1>${c.titel}</h1><p class="lede">${c.under}</p>
+      <section class="ark hero" aria-label="Cykling i år">${graf('cykel', 330, cykelgraf, `Kørte kilometer i alt i ${aar}`)}</section>
+      <div class="tre">
+        <section class="ark"><h2>Styrketræning</h2><p class="stort">${u.styrke} af ${sm} <span>pas i denne uge</span></p>${styrkeprikker(10)}</section>
+        <section class="ark"><h2>Vægt</h2>${v.s ? `<p class="stort">${fast1(v.s.snit)} kg <span>7-dages snit</span></p><p class="lille">${v.retning}</p>${graf('vaegt-lille', 130, vaegtgraf(60), 'Vægt de seneste 60 dage')}` : tomt}</section>
+        <section class="ark"><h2>Tiden i denne uge</h2>${r.nu.minutter ? `<p class="stort">${n0(vaagen / 60)} t <span>logget ud over søvn</span></p><p class="lille">${stoerst ? `Mest på ${KAT[stoerst].toLowerCase()}: ${varighed(r.nu.kat[stoerst])}.` : ''}</p><div class="bund">${stak(B.imellem(D.poster, r.nu.fra, r.nu.til))}</div><p class="lille">${orden(r.nu.kat).map(k => `<span style="white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--${k})"></i> ${KAT[k]}</span>`).join(' &nbsp;')}</p>` : tomt}</section>
+      </div>`;
+  },
+  aktivitet() {
+    const c = cykeltekst(), m = c.m, iaar = D.akt.filter(p => p.dato.startsWith(aar) && p.dato <= idag), loeb = iaar.filter(p => p.type === 'loeb'), km = B.sum(loeb, p => p.km);
+    const uger = B.uger(D.akt, aar + '-01-01', idag).filter(u => B.plus(u.mandag, 6) < idag && u.mandag >= aar + '-01-01'), sm = MAAL[aar]?.styrke || 3, naaet = uger.filter(u => u.styrke >= sm).length;
+    const uge = B.uger(D.akt, idag, idag)[0];
+    return `<h1>${c.titel}</h1><p class="lede">${c.under}</p>
+      <section class="ark hero"><h2>Kilometer i alt i ${aar}</h2>${noegletal([['Denne uge', n0(uge.cykling) + ' km'], m.M && ['Skal nås pr. uge', n0(m.kraevetUge) + ' km'], m.M && m.d < m.D && ['Prognose for året', n0(m.prognose) + ' km'], m.M && ['Af målet', n0(m.A / m.M * 100) + ' %']])}${graf('cykel', 340, cykelgraf, `Kørte kilometer i alt i ${aar}`)}${m.M ? maalForklaring(m) : ''}</section>
+      <section class="ark"><h2>Cykling pr. uge</h2>${m.M ? `<p class="lille">Den stiplede linje er det, der skal køres pr. uge for at nå målet jævnt.</p>` : ''}${graf('cykel-uge', 230, ugesoejler('cykling', m.M && m.jaevnUge), 'Cykling pr. uge')}</section>
+      <div class="to"><section class="ark"><h2>Løb pr. uge</h2><p class="stort">${n0(km)} km <span>på ${antal(loeb.length, 'tur', 'ture')} i ${aar}</span></p>${graf('loeb-uge', 200, ugesoejler('loeb'), 'Løb pr. uge')}</section>
+      <section class="ark"><h2>Styrketræning</h2><p class="stort">${naaet} af ${uger.length} <span>hele uger med mindst ${sm} pas</span></p><p class="lille">Én prik er ét pas. Denne uge: ${uge.styrke} af ${sm}.</p>${styrkeprikker(12)}</section></div>
+      <section class="ark"><h2>Seneste aktiviteter</h2><div class="rul"><table><thead><tr><th>Dag</th><th style="text-align:left">Aktivitet</th><th>Km</th><th>Tid</th></tr></thead><tbody>${iaar.slice(-10).reverse().map(p => `<tr><td>${kort(p.dato)}</td><td style="text-align:left">${esc(p.navn || B.NAVN[p.type])}${p.indendoers ? ' <small>inde</small>' : ''}</td><td>${p.km ? n1(p.km) : ''}</td><td>${varighed(p.minutter)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  },
+  vaegt() {
+    const v = vaegttekst(); if (!v.s) return '<h1>Vægt</h1><p class="lede">Her er ingen målinger endnu. De kommer fra Garmin Connect, når den er koblet på.</p>';
+    const l = D.vaegt.filter(p => p.dato <= idag), foer = n => [...l].reverse().find(p => p.dato <= B.plus(idag, -n)), i28 = foer(28);
+    return `<h1>${fast1(v.s.snit)} kg i snit den seneste uge</h1><p class="lede">${v.retning}</p>
+      <section class="ark hero"><h2>Dag for dag</h2><p class="lille">Prikkerne er de enkelte målinger. Linjen er gennemsnittet af de seneste 7 dage.</p>${noegletal([['Seneste måling, ' + kort(v.s.dato), fast1(v.s.kg) + ' kg'], i28 && ['Snittet mod for 4 uger siden', fortegn(+(v.s.snit - i28.snit).toFixed(1), fast1) + ' kg']])}${graf('vaegt', 340, vaegtgraf(366), 'Vægt dag for dag')}
+      <details><summary>Sådan regnes det</summary><p>Vægten svinger let et halvt til et helt kilo fra dag til dag på grund af væske og mad. Derfor er en enkelt måling mest støj. Snittet på dag <i>t</i> er gennemsnittet af de <i>n</i> målinger, der ligger inden for de seneste 7 dage:</p>
+      <p class="formel">s(t) = (1/n) · Σ v(i)</p><p>Er målefejlene uafhængige med spredning σ, har snittet spredningen σ/√n. Med 7 målinger er støjen altså kun 1/√7 ≈ 38 % så stor.</p>
+      <p>Hældningen er en lineær regression med mindste kvadraters metode over de seneste 28 dage, ganget med 7 for at få kg pr. uge:</p><p class="formel">b = 7 · Σ (x(i) − x̄)(v(i) − v̄) / Σ (x(i) − x̄)²</p></details></section>`;
+  },
+  tid() {
+    const r = B.rapport(D, slags, valgt, idag), p = B.imellem(D.poster, r.fra, r.til);
+    return `<h1>Hvad går tiden med?</h1>${vaelger(r, true)}
+      <section class="ark"><h2>${{ uge: 'Ugen time for time', maaned: 'Måneden dag for dag', aar: 'Året måned for måned' }[slags]}</h2>${{ uge: ugekalender, maaned: maanedskalender, aar: aarskalender }[slags](r, p)}</section>
+      <section class="ark"><h2>Fordelingen</h2><p class="lille">${daekning(r.nu)}</p>${fordeling(r.nu)}</section>`;
+  },
+  rapport() {
+    const r = B.rapport(D, slags, valgt, idag), n = r.nu, s = r.sidst, sm = MAAL[r.fra.slice(0, 4)]?.styrke, ord = { uge: 'ugen', maaned: 'måneden', aar: 'året' }[slags], uger = n.dage / 7;
+    const mod = (a, b, f) => s.dage && b ? ` Det er ${a === b ? 'det samme som' : `${f(Math.abs(a - b))} ${a > b ? 'mere' : 'mindre'} end`} ${r.iGang ? `på samme tid i ${ord} før` : `${ord} før`}.` : '';
+    const aars = r.fra.slice(0, 4), slut = n.til.startsWith(aars) ? n.til : `${aars}-12-31`, M = MAAL[aars]?.cykling, m = M && B.maal(D.akt, 'cykling', aars, M, slut);
+    const v = D.vaegt.filter(p => p.dato < r.fra).pop(), noter = [];
+    for (let d = B.mandag(r.fra); d <= n.til; d = B.plus(d, 7)) { const u = B.ugeId(d); if (D.noter[u] && (slags === 'uge' || B.plus(d, 3) >= r.fra && B.plus(d, 3) <= r.til)) noter.push([u, D.noter[u]]); }
+    const linjer = [
+      n.minutter && `Du har logget ${varighed(n.minutter)}. ${(k => k ? `Mest tid ud over søvn gik til ${KAT[k].toLowerCase()}, ${varighed(n.kat[k])}.` : '')(orden(n.kat).filter(k => k !== 'soevn').sort((a, b) => n.kat[b] - n.kat[a])[0])}`,
+      `Du cyklede ${n1(n.cykling)} km.${mod(Math.round(n.cykling), Math.round(s.cykling), x => n0(x) + ' km')}${m ? ` ${r.iGang ? 'Lige nu er du' : 'Ved periodens slutning var du'} ${n0(Math.abs(m.foran))} km ${m.foran >= 0 ? 'foran' : 'bagud for'} planen.` : ''}`,
+      `Du løb ${n1(n.loeb)} km.${mod(Math.round(n.loeb), Math.round(s.loeb), x => n0(x) + ' km')}`,
+      `Du styrketrænede ${antal(n.styrke, 'gang', 'gange')}${sm ? slags === 'uge' ? `. Målet er ${sm}` : `, i snit ${n1(n.styrke / uger)} om ugen mod målet på ${sm}` : ''}.`,
+      n.vaegt && v && `Vægten ${r.iGang ? 'er' : 'sluttede på'} ${fast1(n.vaegt)} kg i 7-dages snit, ${fortegn(+(n.vaegt - v.snit).toFixed(1), fast1)} kg siden ${ord} begyndte.`,
+    ].filter(Boolean);
+    return `<h1>${{ uge: 'Ugerapport', maaned: 'Månedsrapport', aar: 'Årsrapport' }[slags]}</h1>${vaelger(r)}
+      ${r.fra > idag ? '<p class="lede">Perioden er ikke begyndt endnu.</p>' : `
+      <section class="ark"><h2>Det vigtigste${r.iGang ? ' indtil nu' : ''}</h2><ul class="liste">${linjer.map(x => `<li>${x}</li>`).join('')}</ul></section>
+      ${noter.length ? `<section class="ark"><h2>Claudes ${noter.length > 1 ? 'noter' : 'note'}</h2>${noter.map(([u, t]) => `<p class="note">${noter.length > 1 ? `<b>Uge ${+u.slice(6)}</b>\n` : ''}${esc(t)}</p>`).join('')}</section>` : ''}
+      <section class="ark"><h2>Tiden</h2><p class="lille">${daekning(n)} ${s.minutter ? `Ændringen er mod ${kort(s.fra)} til ${kort(s.til)}.${r.iGang ? ' Dagen i dag tæller med, selv om den ikke er slut.' : ''}` : ''}</p>${fordeling(n, s)}</section>`}`;
+  },
+};
+const daekning = n => n.minutter ? `Der er logget noget på ${n.logget} af ${antal(n.dage, 'dag', 'dage')}, i alt ${n0(Math.min(100, n.minutter / (n.dage * 1440) * 100))} % af døgnets timer.` : '';
+function vaelger(r, ny) {
+  const navn = slags === 'uge' ? `Uge ${+B.ugeId(r.fra).slice(6)}, ${kort(r.fra)} til ${kort(r.til)}` : slags === 'maaned' ? `${stor(md(r.fra))} ${r.fra.slice(0, 4)}` : r.fra.slice(0, 4);
+  return `<div class="vaelger"><div class="gruppe" role="group" aria-label="Periode">${[['uge', 'Uge'], ['maaned', 'Måned'], ['aar', 'År']].map(([k, n]) => `<button data-slags="${k}" aria-pressed="${k === slags}">${n}</button>`).join('')}</div>
+    <div class="skift"><button class="rund" data-til="${r.foer}" aria-label="Forrige">←</button><strong>${navn}</strong><button class="rund" data-til="${r.efter}" aria-label="Næste" ${r.efter > idag ? 'disabled' : ''}>→</button></div>${ny ? '<button class="knap sidst" data-goer="ny">Tilføj tid</button>' : ''}</div>`;
+}
+const posttip = p => `${KAT[p.kategori]}: ${p.tekst}\n${p.start ? `kl. ${p.start}, ` : ''}${varighed(p.minutter)}`;
+const post = (p, stil = '') => `<button class="post" style="--k:var(--${p.kategori});${stil}" data-post="${esc(p.id)}" data-tip="${esc(posttip(p))}" aria-label="${esc(posttip(p))}">${p.minutter >= 40 || !p.start ? `<span>${esc(p.tekst)}</span>` : ''}</button>`;
+function ugekalender(r, p) {
+  const dage = Array.from({ length: 7 }, (_, i) => B.plus(r.fra, i));
+  // Poster over midnat deles, så resten vises den næste dag. Også søndagens fra ugen før.
+  const dele = B.imellem(D.poster, B.plus(r.fra, -1), r.til).filter(x => x.start).flatMap(x => { const a = B.min(x.start), b = a + x.minutter; return [{ x, dato: x.dato, a, b: Math.min(b, 1440) }, b > 1440 && { x, dato: B.plus(x.dato, 1), a: 0, b: b - 1440 }].filter(Boolean); });
+  return `<div class="kalender"><span></span>${dage.map((d, i) => `<span class="hoved ${d === idag ? 'idag' : ''}">${stor(DAGE[i].slice(0, 3))}<br><small>${dag(d)}.</small></span>`).join('')}
+    <span></span>${dage.map(d => `<div class="loes">${p.filter(x => x.dato === d && !x.start).map(x => post(x)).join('')}</div>`).join('')}
+    <div class="timer">${[3, 6, 9, 12, 15, 18, 21].map(t => `<span style="top:${t / 24 * 100}%">${t}</span>`).join('')}</div>${dage.map(d => `<div class="dag">${dele.filter(x => x.dato === d).map(x => post(x.x, `top:${x.a / 14.4}%;height:calc(${(x.b - x.a) / 14.4}% - 2px)`)).join('')}</div>`).join('')}</div>
+    <p class="lille">Øverst står det, der er logget uden klokkeslæt. Tryk på en post for at se eller rette den.</p>`;
+}
+function maanedskalender(r, p) {
+  let s = DAGE.map(d => `<b>${stor(d.slice(0, 3))}</b>`).join('') + '<span></span>'.repeat(B.ugedag(r.fra));
+  for (let d = r.fra; d <= r.til; d = B.plus(d, 1)) s += `<button data-uge="${d}" aria-label="Se ugen med ${lang(d)}">${dag(d)}${d <= idag ? stak(p.filter(x => x.dato === d), 1440) : ''}</button>`;
+  return `<div class="maaned">${s}</div>${forklaring(p)}`;
+}
+function aarskalender(r, p) {
+  const aa = r.fra.slice(0, 4);
+  return `<div class="aar">${MDR.map((n, i) => { const m = `${aa}-${String(i + 1).padStart(2, '0')}`, l = p.filter(x => x.dato.startsWith(m)); return m + '-01' > idag ? '' : `<button data-maaned="${m}-01">${stor(n)}</button>${stak(l)}<small>${n0(B.sum(l, x => x.minutter) / 60)} t</small>`; }).join('')}</div>${forklaring(p)}`;
+}
+const forklaring = p => `<p class="lille">${orden(B.prKategori(p)).map(k => `<span style="white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--${k})"></i> ${KAT[k]}</span>`).join(' &nbsp;')}</p>`;
+
+function tegn() {
+  const navn = sider[location.hash.slice(1)] ? location.hash.slice(1) : 'overblik';
+  document.querySelectorAll('.faner a').forEach(a => a.hash === '#' + navn ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  tip.hidden = true; obs.disconnect();
+  side.innerHTML = sider[navn]();
+  side.querySelectorAll('[data-graf]').forEach(el => { tegnGraf(el); obs.observe(el); });
+}
+
+// --- Tilføj, ret og slet tid
+function aabn(p) {
+  if (p?.fraApp) {
+    dialog.innerHTML = `<h2 id="dialog-titel">${esc(p.tekst)}</h2><p>${stor(lang(p.dato))}${p.start ? `, kl. ${p.start}` : ''}<br>${varighed(p.minutter)}</p><p class="lille">Passet er hentet fra din træningsapp og rettes der.</p><button class="knap" data-goer="luk">Luk</button>`;
+  } else {
+    const d = p?.dato || (valgt < idag && slags === 'uge' ? valgt : idag);
+    dialog.innerHTML = `<h2 id="dialog-titel">${p ? 'Ret tid' : 'Tilføj tid'}</h2><form data-id="${esc(p?.id || '')}">
+      <label>Hvad lavede du?<input id="f-tekst" required maxlength="300" value="${esc(p?.tekst || '')}"></label>
+      <label class="halv">Kategori<select id="f-kategori">${Object.entries(KAT).map(([k, n]) => `<option value="${k}" ${k === p?.kategori ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="halv">Dato<input id="f-dato" type="date" required max="${idag}" value="${d}"></label>
+      <label class="halv">Fra<input id="f-start" type="time" value="${p?.start || ''}"></label><label class="halv">Til<input id="f-slut" type="time" value="${p?.slut || ''}"></label>
+      <label>Eller kun varighed i minutter<input id="f-minutter" type="number" min="1" max="1440" inputmode="numeric" value="${p && !p.slut ? p.minutter : ''}"></label>
+      <p class="fejl" id="f-fejl" role="alert" hidden></p>
+      <div class="knapper"><button class="knap">Gem</button><button type="button" class="knap stille" data-goer="luk">Annullér</button>${p ? `<button type="button" class="knap stille" data-goer="slet">Slet</button>` : ''}</div></form>`;
+  }
+  dialog.showModal();
+}
+const visFejl = e => { const f = $('f-fejl'); if (f) { f.textContent = e.message; f.hidden = false; } };
+dialog.addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = n => $('f-' + n).value.trim(), start = v('start') || undefined, slut = v('slut') || undefined, minutter = +v('minutter') || undefined;
+  if (!(start && slut) && !minutter) return visFejl(new Error('Skriv enten fra og til eller en varighed.'));
+  const p = { id: e.target.dataset.id || `tid-${v('dato')}-${Date.now().toString(36)}`, dato: v('dato'), kategori: v('kategori'), tekst: v('tekst'), start, slut, minutter: start && slut ? undefined : minutter, kilde: 'side' };
+  try { await gem({ tid: [p] }); dialog.close(); } catch (x) { visFejl(x); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = b.dataset;
+  if (x.slags) { slags = x.slags; tegn(); side.querySelector(`[data-slags=${slags}]`)?.focus(); }
+  else if (x.til) { valgt = x.til; tegn(); side.querySelector(`[aria-label="${b.getAttribute('aria-label')}"]`)?.focus(); }
+  else if (x.uge) { slags = 'uge'; valgt = x.uge; tegn(); }
+  else if (x.maaned) { slags = 'maaned'; valgt = x.maaned; tegn(); }
+  else if (x.post) aabn(D.poster.find(p => p.id === x.post));
+  else if (x.goer === 'ny') aabn();
+  else if (x.goer === 'luk') dialog.close();
+  else if (x.goer === 'igen') start();
+  else if (x.goer === 'eksempel') { eksempel = true; start(); }
+  else if (x.goer === 'slet') { try { await gem({ slet: [{ slags: 'tid', id: dialog.querySelector('form').dataset.id }] }); dialog.close(); } catch (f) { visFejl(f); } }
+});
+const visTip = (el, x, y) => { tip.textContent = el.dataset.tip; tip.hidden = false; const b = tip.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, x + 14)) + 'px'; tip.style.top = (y - b.height - 14 < 8 ? y + 18 : y - b.height - 14) + 'px'; };
+const paaTip = e => { const el = e.target.closest?.('[data-tip]'); if (el && !dialog.open) visTip(el, e.clientX, e.clientY); else tip.hidden = true; };
+document.addEventListener('pointermove', paaTip); document.addEventListener('pointerdown', paaTip);
+document.addEventListener('focusin', e => { if (e.target.matches('[data-tip]:focus-visible')) { const r = e.target.getBoundingClientRect(); visTip(e.target, r.left, r.top); } });
+document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+addEventListener('hashchange', () => { if (raa) { tegn(); scrollTo(0, 0); side.focus({ preventScroll: true }); } });
+start();
+}
