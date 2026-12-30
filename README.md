@@ -1,9 +1,9 @@
 # Dagbog
 
-Personlig dagbog på `christianvilladsen.dk/dagbog/`: hvad tiden går med, hvor langt du er på cyklen mod årets mål, løb, styrketræning og vægt. Kun for dig, bag login.
+Personlig dagbog på `christianvilladsen.dk/dagbog/`. Ledestjernen er at vinde måneden, ikke den enkelte dag: en off-dag fylder lidt, og siden hjælper dig i gang igen dagen efter. Kun for dig, bag login.
 
-- **Overblik**: dagen, ugen indtil nu, dagens ord og det store billede (seneste 7 dage mod de 4 uger før).
-- **Tid**: kalender og fordeling. **Rapport**: uge, måned og år. **Træning** og **Vægt**: mål og udvikling.
+- **Overblik**: månedens skov, var det en rigtig dag, fire vaner, dagens ord og det store billede.
+- **Året**: 12 små skove. **Tid**: kalender og fordeling. **Mål**: cykling, løb, styrke, skridt, opsparing og andelen af rigtige dage. **Rapport**: uge, måned og år. **Træning** og **Vægt**: udvikling.
 - Hver beregning er forklaret på siden under *Sådan regnes det*.
 
 ## Opbygning
@@ -11,7 +11,7 @@ Personlig dagbog på `christianvilladsen.dk/dagbog/`: hvad tiden går med, hvor 
 | Sted | Indhold |
 |---|---|
 | `public/beregn.js` | alle beregninger, testet i `test/beregn.test.js` |
-| `public/app.js`, `dagbog.css` | siderne. Målene (10.000 km, 3 pas om ugen) står øverst i `app.js` |
+| `public/app.js`, `dagbog.css` | siderne. Startmålene (10.000 km, 3 pas om ugen, 80 % rigtige dage) står øverst i `app.js` og kan rettes på siden Mål |
 | `public/eksempel.js` | opdigtede tal til at vise siden uden data |
 | `public/velkommen/` | den offentlige forside |
 | `src/worker.js` | adresser, login og upload |

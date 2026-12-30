@@ -57,3 +57,26 @@ test('minutter pr. dag deler kun med loggede dage', () => {
   const p = (dato, minutter) => ({ dato, minutter, kategori: 'arbejde' });
   assert.deepEqual(B.prDag([p('2027-01-04', 60), p('2027-01-04', 60), p('2027-01-06', 60), p('2027-02-01', 999)], '2027-01-04', '2027-01-10'), { dage: 2, kat: { arbejde: 90 } });
 });
+test('vaner aflæses af tiden, og eget kryds vinder', () => {
+  const p = (dato, kategori, minutter, start) => ({ dato, kategori, minutter, start });
+  const v = B.vaner([p('2027-01-04', 'soevn', 450, '23:00'), p('2027-01-04', 'arbejde', 480, '08:00'), p('2027-01-04', 'traening', 60), p('2027-01-05', 'skaerm', 180), p('2027-01-06', 'soevn', 300, '01:00')], [{ dato: '2027-01-05', vaner: { skaerm: true } }]);
+  assert.deepEqual(v('2027-01-04'), { soevn: null, bevaegelse: true, maal: null, skaerm: true });
+  assert.deepEqual(v('2027-01-05'), { soevn: true, bevaegelse: null, maal: null, skaerm: true });
+  assert.equal(v('2027-01-06').soevn, false);
+  assert.equal(v('2027-01-09').soevn, null);
+});
+const domme = (ym, s) => [...s].map((c, i) => ({ dato: B.plus(ym + '-01', i), dom: { r: 'rigtig', o: 'off' }[c] }));
+test('måneden: 31 dage ved 80 % kræver 25 og tåler 6 off-dage', () => {
+  let m = B.maaned(domme('2027-01', 'rrorr'), '2027-01', '2027-01-06', .8);
+  assert.deepEqual([m.N, m.K, m.rigtige, m.off, m.maaTabe, m.status], [31, 25, 4, 1, 5, 'aaben']);
+  m = B.maaned(domme('2027-01', 'r'.repeat(25)), '2027-01', '2027-01-26', .8); assert.equal(m.status, 'vundet');
+  m = B.maaned(domme('2027-01', 'ooooooo'), '2027-01', '2027-01-08', .8); assert.equal(m.status, 'tabt');
+  m = B.maaned(domme('2027-01', 'rrr'), '2027-01', '2027-02-03', .8); assert.equal(m.status, 'uafgjort');
+  assert.equal(B.maaned([], '2027-06', '2027-01-01', .8).K, 24);
+});
+test('en måned begyndt til sidst dømmes ikke', () => {
+  const m = B.maaned([{ dato: '2026-12-29', dom: 'off' }], '2026-12', '2026-12-30', .8);
+  assert.equal(m.N, 3); assert.equal(m.kort, true);
+  assert.equal(B.maaned([], '2026-12', '2026-12-30', .8).N, 2);
+});
+test('comeback', () => { assert.deepEqual(B.comeback(domme('2027-01', 'roroorro')), { af: 3, igen: 2 }); });

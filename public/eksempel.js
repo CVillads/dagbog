@@ -4,7 +4,7 @@ const Eksempel = (() => {
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const mellem = (a, b) => a + r() * (b - a), kl = m => { m = Math.round(m / 5) * 5; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
   const vaelg = l => l[Math.floor(r() * l.length)];
-  const d = { tid: [], aktiviteter: [], vaegt: [], ugenoter: [], dagsnoter: [] };
+  const d = { tid: [], aktiviteter: [], vaegt: [], ugenoter: [], dagsnoter: [], maal: [], tal: [] };
   const tid = (dato, a, b, kategori, tekst) => d.tid.push({ id: `tid-${dato}-${d.tid.length}`, dato, start: kl(a), slut: kl(b), minutter: B.min(kl(b)) - B.min(kl(a)) + (B.min(kl(b)) <= B.min(kl(a)) ? 1440 : 0), kategori, tekst });
   for (let dato = '2027-01-01', n = 0; dato <= idag; dato = B.plus(dato, 1), n++) {
     const u = B.ugedag(dato), fri = u > 4 || n === 0, akt = (type, start, minutter, mere) => {
@@ -36,8 +36,15 @@ const Eksempel = (() => {
   }
   d.ugenoter.push({ id: '2027-W10', tekst: 'Ugen gik mest med arbejde og træning, og du nåede to af tre styrkepas. Aftenerne blev brugt på elmarkedet, men der er ingen aftener uden planer tilbage. Overvej, om en af dem skal stå fri i næste uge.' });
   d.ugenoter.push({ id: '2027-W11', tekst: 'Ugen er kun halvt gået. Der er endnu ikke styrketrænet, så skal du nå tre pas, skal det være torsdag, fredag og i weekenden.' });
-  d.dagsnoter.push({ dato: '2027-03-14', tekst: 'Lang tur i solen og en rolig eftermiddag med elmarkedet. Fik endelig ringet hjem.' });
-  d.dagsnoter.push({ dato: '2027-03-15', tekst: 'Travl mandag. Fik lavet det vigtigste før frokost, men sad for længe med telefonen om aftenen.' });
-  d.dagsnoter.push({ dato: '2027-03-16', tekst: 'God energi hele dagen. Turen efter arbejde gjorde en forskel.' });
+  const ord = { '2027-03-10': 'Sov for lidt, spillede for længe. Lagde telefonen væk kl. 23.', '2027-03-11': 'Bedre. Kom tidligt op og fik lavet det svære først.', '2027-03-14': 'Lang tur i solen og en rolig eftermiddag med elmarkedet. Fik endelig ringet hjem.', '2027-03-15': 'Travl mandag. Fik lavet det vigtigste før frokost.', '2027-03-16': 'God energi hele dagen. Turen efter arbejde gjorde en forskel.' };
+  const off = ['01-01', '01-09', '01-16', '01-29', '02-03', '02-04', '02-12', '02-13', '02-20', '02-21', '02-26', '03-03', '03-10'].map(x => '2027-' + x);
+  for (let dato = '2027-01-01'; dato < idag; dato = B.plus(dato, 1)) {
+    const o = off.includes(dato);
+    d.dagsnoter.push({ dato, dom: o ? 'off' : 'rigtig', vaner: o ? { soevn: false, skaerm: false } : {}, tekst: ord[dato] });
+    if (o) d.tid.push({ id: 'spil-' + dato, dato, minutter: 150, kategori: 'skaerm', tekst: 'Computerspil' });
+    d.tal.push({ id: 'skridt-' + dato, maal: 'skridt', dato, vaerdi: Math.round(mellem(5200, 12800)) });
+  }
+  for (const m of ['01', '02', '03']) d.tal.push({ id: 'opsparing-' + m, maal: 'opsparing', dato: `2027-${m}-01`, vaerdi: m === '02' ? 3500 : 5000 });
+  d.maal.push({ id: 'opsparing-2027', vaerdi: 60000 });
   return { idag, data: d };
 })();

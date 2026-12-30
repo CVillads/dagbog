@@ -3,11 +3,12 @@
 //   /dagbog/velkommen/   offentlig forside
 //   /dagbog/log-ind      -> /log-ind?til=dagbog (repoet Stock_Portfolio, bag Cloudflare Access), som sender tilbage hertil
 //   /dagbog/log-ud       sletter cookien og logger ud af Access
+//   /dagbog/status       offentlig: om databasen svarer, og intet andet
 //   /dagbog/upload       POST med Authorization: Bearer <DAGBOG_NOEGLE>; kan kun skrive (den daglige log)
 //   /dagbog/api/data     GET (?fra=&til=) og POST; kræver login
 //   alt andet            selve siden; kræver login
 import { COOKIE, loggetInd } from './access.js';
-import { gemDagbog, gemStatus, hentDagbog } from './data.js';
+import { databaseOk, gemDagbog, gemStatus, hentDagbog } from './data.js';
 import { hentKilder } from './kilder/hent.js';
 
 const BASE = '/dagbog';
@@ -42,6 +43,9 @@ export default {
     if (sti === '/index.html') return til(`${BASE}/`);
     if (sti === '/velkommen') return til(`${BASE}/velkommen/`);
     if (sti === '/velkommen/') return fil();
+    if (sti === '/status') {
+      try { await databaseOk(env.DB); return svar({ database: true }); } catch (e) { console.error('Databasen svarer ikke:', e); return svar({ database: false }, 503); }
+    }
     if (sti === '/upload') {
       if (request.method !== 'POST') return svar({ error: 'Metoden understøttes ikke' }, 405);
       return await noeglePasser(request, env) ? gem(request, env) : svar({ error: 'Forkert nøgle' }, 401);

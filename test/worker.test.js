@@ -44,6 +44,22 @@ test('gem, ret, afvis, hent og slet', async () => {
   assert.equal((await (await kald(env, '/dagbog/api/data')).json()).tid.length, 0);
   assert.equal((await kald(env, '/dagbog/api/data', { method: 'POST', body: '{}' })).status, 415);
 });
+test('dagsnoter flettes, så teksten ikke sletter dagens afgørelse', async () => {
+  const env = { DB, UDEN_LOGIN: 'ja' }, gem = async d => (await kald(env, '/dagbog/api/data', json({ dagsnoter: [d] }))).json();
+  const dag = async () => (await (await kald(env, '/dagbog/api/data')).json()).dagsnoter.find(d => d.dato === '2027-02-01');
+  await gem({ dato: '2027-02-01', dom: 'off', vaner: { soevn: true } });
+  await gem({ dato: '2027-02-01', tekst: 'Sent i seng' });
+  await gem({ dato: '2027-02-01', dom: 'rigtig', vaner: { skaerm: false } });
+  assert.deepEqual(await dag(), { dato: '2027-02-01', dom: 'rigtig', vaner: { soevn: true, skaerm: false }, tekst: 'Sent i seng' });
+  await gem({ dato: '2027-02-01', tekst: null });
+  assert.equal('tekst' in await dag(), false);
+  assert.equal((await gem({ dato: '2027-02-01' })).afvist.length, 1);
+  assert.equal((await gem({ dato: '2027-02-01', dom: 'ja' })).afvist.length, 1);
+});
+test('status siger kun, om databasen svarer', async () => {
+  assert.deepEqual(await (await kald({ DB }, '/dagbog/status')).json(), { database: true });
+  assert.equal((await kald({}, '/dagbog/status')).status, 503);
+});
 test('datoer og tal tjekkes', () => {
   assert.throws(() => rens.vaegt({ dato: '2027-02-30', kg: 80 }));
   assert.throws(() => rens.tid({ id: 'a', dato: '2027-01-01', kategori: 'arbejde', tekst: 'x' }));

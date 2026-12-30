@@ -17,6 +17,8 @@ Samme JSON alle steder. Alt er "opret eller ret": samme `id` (for vægt: samme `
   "vaegt":       [ ... ],
   "ugenoter":    [ ... ],
   "dagsnoter":   [ ... ],
+  "maal":        [ ... ],
+  "tal":         [ ... ],
   "slet":        [ { "slags": "tid", "id": "..." } ]
 }
 ```
@@ -38,7 +40,7 @@ Fælles: `dato` er lokal dansk dato `ÅÅÅÅ-MM-DD`, klokkeslæt er lokal dansk
 | `minutter` | ja, hvis `start`+`slut` mangler | `30`. Regnes ellers ud af klokkeslættene. |
 | `kilde` | nej | `log` (den daglige log) eller `side` |
 
-Kategorier: `arbejde`, `traening`, `projekter` (egne projekter og læring), `socialt` (familie og venner), `hjem` (indkøb, mad, rengøring), `transport`, `fritid`, `soevn`, `andet`.
+Kategorier: `arbejde`, `traening`, `projekter` (egne projekter og læring), `socialt` (familie og venner), `hjem` (indkøb, mad, rengøring), `transport`, `fritid`, `skaerm` (computerspil, serier og telefon), `soevn`, `andet`.
 
 "Mandag på arbejde 8-16, handlede ind en halv time":
 ```json
@@ -74,6 +76,27 @@ Kategorier: `arbejde`, `traening`, `projekter` (egne projekter og læring), `soc
 
 `{ "id": "2027-W01", "tekst": "..." }` (ISO-uge, mandag til søndag). Alle tal i rapporten regner siden selv ud, så noten skal kun rumme det, tallene ikke viser. Ren tekst, højst 4000 tegn.
 
-## `dagsnoter`: dagens ord
+## `dagsnoter`: var det en rigtig dag, vanerne og dagens ord
 
-`{ "dato": "2027-01-04", "tekst": "..." }`. Chris' egne ord om dagen: hvad der skete, og hvordan det føltes. Én pr. dag, så hent den gamle først, hvis noget skal føjes til. Ren tekst, højst 8000 tegn. Slettes med `{ "slags": "dagsnoter", "id": "2027-01-04" }`.
+```json
+{ "dato": "2027-01-04", "dom": "rigtig", "vaner": { "soevn": true, "skaerm": false }, "tekst": "..." }
+```
+
+Én pr. dag. **Felter, der udelades, ændres ikke**, og `null` sletter et felt, så man kan sende `dom` uden at røre teksten.
+
+- `dom`: `rigtig` eller `off`. Det er Chris' egen afgørelse, så spørg, og gæt aldrig. Månedens skov og "vind måneden" bygger på den. En måned er vundet, når mindst 80 % af dagene er rigtige.
+- `vaner`: `true`/`false` for `soevn` (mindst 7 timer), `bevaegelse`, `maal` (arbejdede mod et mål) og `skaerm` (`true` = højst en time med spil og skærm). Send dem kun, hvis Chris har sagt det. Ellers regner siden dem ud af `tid` (søvn hører til den dag, man vågner).
+- `tekst`: Chris' egne ord om dagen. Erstatter den gamle tekst. Ren tekst, højst 8000 tegn.
+Slettes med `{ "slags": "dagsnoter", "id": "2027-01-04" }`.
+
+## `tal`: skridt og opsparing
+
+`{ "id": "skridt-2027-01-04", "maal": "skridt", "dato": "2027-01-04", "vaerdi": 9120 }`. `maal` er `skridt` (dagens antal, id `skridt-<dato>`) eller `opsparing` (beløb i kroner lagt til side den dag, negativt hvis der er brugt af det). `tekst` er valgfri.
+
+## `maal`: årets mål
+
+`{ "id": "cykling-2027", "vaerdi": 10000 }`. `id` er `cykling-<år>`, `loeb-<år>` (km), `styrke-<år>` (pas pr. uge), `skridt-<år>`, `opsparing-<år>` (kr.) eller `maaned` (procent rigtige dage). Rettes normalt af Chris på siden Mål.
+
+## Virker databasen?
+
+`GET https://christianvilladsen.dk/dagbog/status` er åben og svarer kun `{"database":true}`, ellers 503.

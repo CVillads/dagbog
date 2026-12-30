@@ -1,9 +1,10 @@
-// Dagbogens data i D1: én tabel med fem slags poster. Formatet står i FORMAT.md.
+// Dagbogens data i D1: én tabel med flere slags poster. Formatet står i FORMAT.md.
 
-export const KATEGORIER = ['arbejde', 'traening', 'projekter', 'socialt', 'hjem', 'soevn', 'fritid', 'transport', 'andet'];
+export const KATEGORIER = ['arbejde', 'traening', 'projekter', 'socialt', 'hjem', 'soevn', 'fritid', 'skaerm', 'transport', 'andet'];
 const TYPER = ['cykling', 'loeb', 'styrke', 'gang', 'svoemning', 'andet'];
 const KILDER = ['strava', 'garmin', 'hevy', 'manuel'];
-export const SLAGS = ['tid', 'aktiviteter', 'vaegt', 'ugenoter', 'dagsnoter'];
+export const SLAGS = ['tid', 'aktiviteter', 'vaegt', 'ugenoter', 'dagsnoter', 'maal', 'tal'];
+export const VANER = ['soevn', 'bevaegelse', 'maal', 'skaerm'];
 const MAX = 1000;
 
 const ID = /^[a-z0-9_-]{1,80}$/;
@@ -40,7 +41,19 @@ export const rens = {
     indendoers: p.indendoers === true || undefined, navn: tekst(p.navn, 200) || undefined,
   }),
   vaegt: p => ({ dato: dato(p.dato), kg: tal(p.kg, 'kg', 20, 400) ?? fejl('kg mangler'), fedt_pct: tal(p.fedt_pct, 'fedt_pct', 1, 80), kilde: tekst(p.kilde, 20) || undefined }),
-  dagsnoter: p => ({ dato: dato(p.dato), tekst: tekst(p.tekst, 8000) || fejl('tekst mangler') }),
+  // Felter, der udelades, ændres ikke. null sletter feltet.
+  dagsnoter(p) {
+    const r = { dato: dato(p.dato) };
+    if (p.tekst !== undefined) r.tekst = tekst(p.tekst, 8000) || null;
+    if (p.dom !== undefined) r.dom = p.dom === null ? null : en(p.dom, ['rigtig', 'off'], 'dom');
+    if (p.vaner !== undefined) {
+      r.vaner = {};
+      for (const [k, v] of Object.entries(p.vaner || {})) r.vaner[en(k, VANER, 'vaner')] = v === null || typeof v === 'boolean' ? v : fejl('en vane skal være true, false eller null');
+    }
+    return Object.keys(r).length > 1 ? r : fejl('tekst, dom eller vaner mangler');
+  },
+  maal: p => ({ id: id(p.id), vaerdi: tal(p.vaerdi, 'vaerdi', 0, 1e9) ?? fejl('vaerdi mangler') }),
+  tal: p => ({ id: id(p.id), maal: en(p.maal, ['skridt', 'opsparing'], 'maal'), dato: dato(p.dato), vaerdi: tal(p.vaerdi, 'vaerdi', -1e9, 1e9) ?? fejl('vaerdi mangler'), tekst: tekst(p.tekst, 200) || undefined }),
   ugenoter: p => ({ id: /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(p.id) ? p.id : fejl('id skal være en uge som 2027-W01'), tekst: tekst(p.tekst, 4000) || fejl('tekst mangler') }),
 };
 
@@ -68,7 +81,7 @@ export async function gemDagbog(db, data) {
         slettet++;
       } else {
         const r = rens[slags](p || {});
-        saet.push(db.prepare('INSERT INTO poster (slags, id, dato, data, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slags, id) DO UPDATE SET dato = excluded.dato, data = excluded.data, updated_at = excluded.updated_at')
+        saet.push(db.prepare('INSERT INTO poster (slags, id, dato, data, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slags, id) DO UPDATE SET dato = excluded.dato, data = ' + (slags === 'dagsnoter' ? 'json_patch(data, excluded.data)' : 'excluded.data') + ', updated_at = excluded.updated_at')
           .bind(slags, r.id ?? r.dato, r.dato ?? null, JSON.stringify(r), nu));
       }
     } catch (e) { afvist.push({ slags, nr, fejl: e.message }); }
@@ -78,7 +91,13 @@ export async function gemDagbog(db, data) {
   return { gemt: saet.length - slettet, slettet, afvist };
 }
 
-/** Alle poster mellem to datoer (begge med). Ugenoter følger altid med. */
+/** Kaster en fejl, hvis databasen ikke svarer. */
+export async function databaseOk(db) {
+  await db.prepare('SELECT 1').bind().all();
+  await tabel(db);
+}
+
+/** Alle poster mellem to datoer (begge med). Poster uden dato (ugenoter og mål) følger altid med. */
 export async function hentDagbog(db, fra = '0000', til = '9999') {
   await tabel(db);
   const { results } = await db.prepare('SELECT slags, id, data FROM poster WHERE dato IS NULL OR (dato >= ? AND dato <= ?) ORDER BY dato').bind(fra, til).all();

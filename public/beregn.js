@@ -53,6 +53,45 @@ const Beregn = (() => {
     return { dage: n, kat: Object.fromEntries(Object.entries(s).map(([k, m]) => [k, m / n])) };
   }
 
+  // Vanerne aflæses af tiden, hvor det kan lade sig gøre: true, false eller null (ved det ikke). Dit eget kryds vinder altid.
+  function vaner(poster, dagsnoter) {
+    const auto = {}, d = x => auto[x] ||= { soevn: 0, traening: 0, projekter: 0, skaerm: 0, alt: 0 };
+    for (const p of poster) {
+      d(p.dato).alt += p.minutter;
+      // Søvn hører til den dag, man vågner.
+      if (p.kategori === 'soevn') d(p.start && min(p.start) + p.minutter >= 1440 ? plus(p.dato, 1) : p.dato).soevn += p.minutter;
+      else if (p.kategori in d(p.dato)) d(p.dato)[p.kategori] += p.minutter;
+    }
+    const egne = Object.fromEntries(dagsnoter.map(n => [n.dato, n.vaner || {}]));
+    return dato => {
+      const a = auto[dato], e = egne[dato] || {};
+      const g = a ? {
+        soevn: a.soevn ? a.soevn >= 420 : null, bevaegelse: a.traening ? true : null, maal: a.projekter >= 30 ? true : null,
+        skaerm: a.skaerm > 60 ? false : a.alt >= 480 ? true : null,
+      } : { soevn: null, bevaegelse: null, maal: null, skaerm: null };
+      return Object.fromEntries(Object.keys(g).map(k => [k, e[k] ?? g[k]]));
+    };
+  }
+
+  // Vind måneden: med N dage skal K = ⌈andel · N⌉ være rigtige, så N − K må være off-dage.
+  // En måned, der blev begyndt undervejs, tælles fra den første dag med en afgørelse (eller i dag, hvis der ingen er), og er der under 14 dage, dømmes den ikke.
+  function maaned(dagsnoter, ym, idag, andel) {
+    const p = periode('maaned', ym + '-01'), domme = Object.fromEntries(dagsnoter.filter(n => n.dom).map(n => [n.dato, n.dom]));
+    const foerste = Object.keys(domme).sort()[0] || idag, start = foerste > p.fra && foerste <= p.til ? foerste : p.fra;
+    const N = dage(start, p.til) + 1, K = Math.ceil(andel * N - 1e-9), l = Object.entries(domme).filter(([d]) => d >= p.fra && d <= p.til);
+    const rigtige = l.filter(([, x]) => x === 'rigtig').length, off = l.length - rigtige, maaTabe = N - K - off;
+    const slut = p.til < idag, aabne = N - l.length;
+    return {
+      fra: p.fra, til: p.til, start, N, K, rigtige, off, maaTabe, aabne, kort: N < 14,
+      status: rigtige >= K ? 'vundet' : maaTabe < 0 ? 'tabt' : slut ? 'uafgjort' : 'aaben',
+    };
+  }
+  // Hvor ofte blev dagen efter en off-dag en rigtig dag? Kun par, hvor begge dage er afgjort.
+  function comeback(dagsnoter) {
+    const d = Object.fromEntries(dagsnoter.map(n => [n.dato, n.dom])), efter = Object.keys(d).filter(x => d[x] === 'off' && d[plus(x, 1)]);
+    return { af: efter.length, igen: efter.filter(x => d[plus(x, 1)] === 'rigtig').length };
+  }
+
   // Årsmålet mod en jævn plan: M km fordelt ligeligt over årets D dage.
   function maal(akt, type, aar, M, idag) {
     const D = dage(`${aar}-01-01`, `${+aar + 1}-01-01`);
@@ -129,6 +168,6 @@ const Beregn = (() => {
     return { ...nu, iGang, nu: tal(nu.fra, til), sidst: tal(f.fra, fTil) };
   }
 
-  return { plus, dage, ugedag, mandag, ugeId, min, imellem, sum, udenDubletter, tidsposter, prKategori, prDag, maal, akkumuleret, uger, vaegt, haeldning, periode, rapport, NAVN };
+  return { plus, dage, ugedag, mandag, ugeId, min, imellem, sum, udenDubletter, tidsposter, prKategori, prDag, vaner, maaned, comeback, maal, akkumuleret, uger, vaegt, haeldning, periode, rapport, NAVN };
 })();
 if (typeof module !== 'undefined') module.exports = Beregn;

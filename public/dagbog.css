@@ -5,7 +5,7 @@
   --text: #1f1b16; --text-2: #6b6255; --line: #d9ccb5; --paper: #fffaf1;
   --cykling: #00897b; --loeb: #d0245e; --styrke: #7a4b8c; --vaegt: #3f7fbf;
   --arbejde: #3f7fbf; --traening: #f28a00; --projekter: #00897b; --socialt: #e87fa8; --hjem: #1f9d5c;
-  --soevn: #7a4b8c; --fritid: #d9a400; --transport: #d0245e; --andet: #8b8373; --tom: #e9deca;
+  --soevn: #7a4b8c; --fritid: #d9a400; --skaerm: #d0245e; --transport: #8b8373; --andet: #bfb299; --tom: #e9deca;
   color-scheme: light;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -37,7 +37,7 @@ h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; font-weight: 750; line-
 .daemp { color: var(--text-2); } small, .lille { font-size: 14px; color: var(--text-2); }
 .ark { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 24px 26px; margin-top: 18px; }
 .ark > p { margin: 6px 0 0; max-width: 68ch; }
-.tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } .to { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } .to { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
 .tre > .ark, .to > .ark { display: flex; flex-direction: column; }
 .tre .graf, .tre .prikker { margin-top: auto; padding-top: 16px; }
 .hero { margin-top: 32px; }
@@ -52,7 +52,7 @@ h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; font-weight: 750; line-
 .graf .staerk { fill: var(--text); font-weight: 700; }
 .graf .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
 .bund { margin-top: auto; padding-top: 16px; }
-.to .prikker { margin-top: 0; }
+.to .prikker { margin-top: 0; padding-top: 14px; }
 .rul { margin-top: 14px; }
 .gitter { stroke: var(--line); stroke-width: 1; } .plan { stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; fill: none; }
 .streg { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -95,10 +95,27 @@ details { margin-top: 18px; } summary { cursor: pointer; font-weight: 600; min-h
 .formel { font-family: "STIX Two Math", Cambria, Georgia, serif; font-size: 19px; margin: 8px 0; line-height: 1.7; } details p { max-width: 70ch; }
 .rul { overflow-x: auto; }
 
+/* Skoven: månedens dage som træer på en jordlinje. */
+.skov { margin-top: 26px; }
+.traeer { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); }
+.traeer button { border: 0; background: none; padding: 0; display: flex; flex-direction: column; border-radius: 8px; } .traeer button:disabled { cursor: default; }
+.traeer svg { display: block; width: 100%; overflow: visible; border-bottom: 3px solid var(--text); }
+.traeer button svg { transition: transform .2s; transform-origin: bottom; } .traeer button:not(:disabled):hover svg { transform: scaleY(1.08); }
+.traeer span { font-size: 13px; color: var(--text-2); text-align: center; width: 100%; padding: 6px 0; border-radius: 0 0 8px 8px; } .traeer .valgt span { background: var(--text); color: var(--paper); font-weight: 700; } .traeer .nu:not(.valgt) span { color: var(--cykling); font-weight: 700; }
+.traeer.smaa { grid-template-columns: repeat(16, minmax(0, 1fr)); margin-top: auto; padding-top: 14px; row-gap: 6px; } .smaa svg { border-bottom-width: 1.5px; }
+.kommer { opacity: .55; } .maaneder { margin-top: 12px; row-gap: 0; }
+.midt { text-align: center; margin: 14px auto 0; }
+.link { border: 0; background: none; padding: 10px 2px; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; font-weight: 600; }
+.dom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; } .dom button { min-height: 52px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font-weight: 700; } .dom button:hover { border-color: var(--text-2); }
+.dom [data-dom=rigtig][aria-pressed=true] { background: #14703f; border-color: #14703f; color: #fff; } .dom [data-dom=off][aria-pressed=true] { background: #dcc9a8; border-color: #b79f7c; }
+.vaner { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-top: 12px; } .vaner button { display: flex; align-items: center; gap: 10px; min-height: 44px; border: 0; background: none; padding: 0; text-align: left; font-size: 15px; line-height: 1.25; }
+.vaner i { flex: none; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid var(--text-2); display: grid; place-items: center; } .vaner [aria-checked=true] i { background: var(--k); border-color: var(--k); } .vaner [aria-checked=true] i::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.billede.vane { grid-template-columns: 1fr auto; gap: 6px 12px; } .vane .bjaelke { grid-column: 1 / -1; margin-bottom: 14px; } .bund2 { background: var(--tom); border-radius: 4px; }
+.tomt { color: var(--text-2); font-size: 26px; } .spor { position: relative; height: 16px; border-radius: 5px; background: var(--tom); margin-top: 16px; } .spor i { display: block; height: 100%; border-radius: 5px; background: var(--k); } .spor b { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--text); }
+.ark > .knapper { margin-top: auto; padding-top: 16px; } a.knap { display: inline-flex; align-items: center; text-decoration: none; }
 .skjult { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.skaev .aar { flex: 1; align-content: space-between; margin-bottom: 14px; }
 .skaev { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-top: 14px; }
-#ord { display: block; margin-top: 14px; } #ord button { margin-top: 10px; } textarea { resize: vertical; line-height: 1.5; }
+#ord { display: block; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); } #ord button { margin-top: 10px; } textarea { resize: vertical; line-height: 1.5; }
 .ark > .ord { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); white-space: pre-line; }
 span.idag { color: var(--cykling); font-weight: 700; } .fremtid { background: none; border: 1px dashed var(--line); }
 .billede { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px 16px; align-items: center; margin-top: 18px; } .billede b, .billede small { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -115,6 +132,7 @@ label { font-size: 14px; font-weight: 600; display: block; } input, select, text
   .top { padding-top: 14px; } .faner { order: 3; width: 100%; overflow-x: auto; margin-inline: -4px; } .faner a { padding-inline: 11px; font-size: 14px; flex: none; } .skift { width: 100%; justify-content: space-between; }
   .tre, .to { grid-template-columns: minmax(0, 1fr); gap: 0; } .ark { padding: 20px 16px; border-radius: 18px; }
   .billede { gap: 10px; font-size: 14px; } .billede > span:first-child, .billede > small + span { max-width: 92px; }
+  .traeer:not(.smaa) { grid-template-columns: repeat(11, minmax(0, 1fr)); row-gap: 8px; } .vaner { grid-template-columns: 1fr; } .billede.vane > span:first-child, .billede.vane > .bjaelke + span { max-width: none; }
   .fordeling { grid-template-columns: minmax(0, 1fr); gap: 20px; } .knap.sidst { margin-left: 0; }
   .kalender { grid-template-columns: 26px repeat(7, minmax(0, 1fr)); } .timer span { right: 4px; } .post { padding: 0; } .post span { display: none; } .loes .post { min-height: 16px; }
   table { font-size: 14px; } td, th { padding-left: 8px; }
