@@ -427,5 +427,9 @@ document.addEventListener('pointermove', paaTip); document.addEventListener('poi
 document.addEventListener('focusin', e => { if (e.target.matches('[data-tip]:focus-visible')) { const r = e.target.getBoundingClientRect(); visTip(e.target, r.left, r.top); } });
 document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 addEventListener('hashchange', () => { if (raa) { tegn(); scrollTo(0, 0); side.focus({ preventScroll: true }); } });
+// Står fanen åben hen over midnat, skifter siden selv til den nye dag. En ugemt tekst får lov at blive stående.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !eksempel && raa && kladde == null && !dialog.open && new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' }) !== idag) start();
+});
 start();
 }
