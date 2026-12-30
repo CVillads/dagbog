@@ -4,7 +4,7 @@ const Eksempel = (() => {
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const mellem = (a, b) => a + r() * (b - a), kl = m => { m = Math.round(m / 5) * 5; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
   const vaelg = l => l[Math.floor(r() * l.length)];
-  const d = { tid: [], aktiviteter: [], vaegt: [], ugenoter: [] };
+  const d = { tid: [], aktiviteter: [], vaegt: [], ugenoter: [], dagsnoter: [] };
   const tid = (dato, a, b, kategori, tekst) => d.tid.push({ id: `tid-${dato}-${d.tid.length}`, dato, start: kl(a), slut: kl(b), minutter: B.min(kl(b)) - B.min(kl(a)) + (B.min(kl(b)) <= B.min(kl(a)) ? 1440 : 0), kategori, tekst });
   for (let dato = '2027-01-01', n = 0; dato <= idag; dato = B.plus(dato, 1), n++) {
     const u = B.ugedag(dato), fri = u > 4 || n === 0, akt = (type, start, minutter, mere) => {
@@ -36,5 +36,8 @@ const Eksempel = (() => {
   }
   d.ugenoter.push({ id: '2027-W10', tekst: 'Ugen gik mest med arbejde og træning, og du nåede to af tre styrkepas. Aftenerne blev brugt på elmarkedet, men der er ingen aftener uden planer tilbage. Overvej, om en af dem skal stå fri i næste uge.' });
   d.ugenoter.push({ id: '2027-W11', tekst: 'Ugen er kun halvt gået. Der er endnu ikke styrketrænet, så skal du nå tre pas, skal det være torsdag, fredag og i weekenden.' });
+  d.dagsnoter.push({ dato: '2027-03-14', tekst: 'Lang tur i solen og en rolig eftermiddag med elmarkedet. Fik endelig ringet hjem.' });
+  d.dagsnoter.push({ dato: '2027-03-15', tekst: 'Travl mandag. Fik lavet det vigtigste før frokost, men sad for længe med telefonen om aftenen.' });
+  d.dagsnoter.push({ dato: '2027-03-16', tekst: 'God energi hele dagen. Turen efter arbejde gjorde en forskel.' });
   return { idag, data: d };
 })();

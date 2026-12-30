@@ -1,9 +1,9 @@
-// Dagbogens data i D1: én tabel med fire slags poster. Formatet står i FORMAT.md.
+// Dagbogens data i D1: én tabel med fem slags poster. Formatet står i FORMAT.md.
 
 export const KATEGORIER = ['arbejde', 'traening', 'projekter', 'socialt', 'hjem', 'soevn', 'fritid', 'transport', 'andet'];
 const TYPER = ['cykling', 'loeb', 'styrke', 'gang', 'svoemning', 'andet'];
 const KILDER = ['strava', 'garmin', 'hevy', 'manuel'];
-export const SLAGS = ['tid', 'aktiviteter', 'vaegt', 'ugenoter'];
+export const SLAGS = ['tid', 'aktiviteter', 'vaegt', 'ugenoter', 'dagsnoter'];
 const MAX = 1000;
 
 const ID = /^[a-z0-9_-]{1,80}$/;
@@ -40,6 +40,7 @@ export const rens = {
     indendoers: p.indendoers === true || undefined, navn: tekst(p.navn, 200) || undefined,
   }),
   vaegt: p => ({ dato: dato(p.dato), kg: tal(p.kg, 'kg', 20, 400) ?? fejl('kg mangler'), fedt_pct: tal(p.fedt_pct, 'fedt_pct', 1, 80), kilde: tekst(p.kilde, 20) || undefined }),
+  dagsnoter: p => ({ dato: dato(p.dato), tekst: tekst(p.tekst, 8000) || fejl('tekst mangler') }),
   ugenoter: p => ({ id: /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(p.id) ? p.id : fejl('id skal være en uge som 2027-W01'), tekst: tekst(p.tekst, 4000) || fejl('tekst mangler') }),
 };
 
@@ -58,7 +59,7 @@ export async function gemDagbog(db, data) {
   const nu = new Date().toISOString(), saet = [], afvist = [];
   let slettet = 0;
   const lister = [...SLAGS, 'slet'].map(s => [s, data?.[s] ?? []]);
-  if (lister.some(([, l]) => !Array.isArray(l))) throw new Error('tid, aktiviteter, vaegt, ugenoter og slet skal være lister');
+  if (lister.some(([, l]) => !Array.isArray(l))) throw new Error(`${SLAGS.join(', ')} og slet skal være lister`);
   if (lister.reduce((n, [, l]) => n + l.length, 0) > MAX) throw new Error(`Højst ${MAX} poster pr. kald`);
   for (const [slags, liste] of lister) liste.forEach((p, nr) => {
     try {
@@ -68,7 +69,7 @@ export async function gemDagbog(db, data) {
       } else {
         const r = rens[slags](p || {});
         saet.push(db.prepare('INSERT INTO poster (slags, id, dato, data, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slags, id) DO UPDATE SET dato = excluded.dato, data = excluded.data, updated_at = excluded.updated_at')
-          .bind(slags, slags === 'vaegt' ? r.dato : r.id, r.dato ?? null, JSON.stringify(r), nu));
+          .bind(slags, r.id ?? r.dato, r.dato ?? null, JSON.stringify(r), nu));
       }
     } catch (e) { afvist.push({ slags, nr, fejl: e.message }); }
   });

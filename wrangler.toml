@@ -29,6 +29,6 @@ ALLOWED_EMAIL = "christian.villadsen@yahoo.dk"
 ACCESS_TEAM_DOMAIN = "https://christian-villadsen.cloudflareaccess.com"
 ACCESS_AUD = "888c0848287006ced2cceb2c45645bd31f851a251ca4a0c6a572559f6e123e84"
 
-# Træning og vægt fra Garmin og Hevy. Kræver secrets GARMIN_NOEGLE og HEVY_NOEGLE; mangler en, springes den over.
-[triggers]
-crons = ["0 */3 * * *"]
+# Hentning fra Garmin og Hevy er sat på pause. Fjern # på de to linjer, og læg GARMIN_NOEGLE og/eller HEVY_NOEGLE ind som secrets.
+# [triggers]
+# crons = ["0 */3 * * *"]

@@ -16,12 +16,13 @@ Samme JSON alle steder. Alt er "opret eller ret": samme `id` (for vægt: samme `
   "aktiviteter": [ ... ],
   "vaegt":       [ ... ],
   "ugenoter":    [ ... ],
+  "dagsnoter":   [ ... ],
   "slet":        [ { "slags": "tid", "id": "..." } ]
 }
 ```
 
 Alle felter er valgfri. Svar: `{ "gemt": 3, "slettet": 0, "afvist": [ { "slags": "tid", "nr": 0, "fejl": "..." } ] }`. Tjek altid `afvist`. Højst 1000 poster pr. kald.
-`GET /dagbog/api/data?fra=2027-01-01&til=2027-12-31` (login) giver de samme fire lister.
+`GET /dagbog/api/data?fra=2027-01-01&til=2027-12-31` (login) giver de samme lister.
 
 Fælles: `dato` er lokal dansk dato `ÅÅÅÅ-MM-DD`, klokkeslæt er lokal dansk tid `TT:MM`, tal bruger punktum. `id` er 1-80 tegn af `a-z 0-9 - _`.
 
@@ -72,3 +73,7 @@ Kategorier: `arbejde`, `traening`, `projekter` (egne projekter og læring), `soc
 ## `ugenoter`: Claudes ord til ugerapporten
 
 `{ "id": "2027-W01", "tekst": "..." }` (ISO-uge, mandag til søndag). Alle tal i rapporten regner siden selv ud, så noten skal kun rumme det, tallene ikke viser. Ren tekst, højst 4000 tegn.
+
+## `dagsnoter`: dagens ord
+
+`{ "dato": "2027-01-04", "tekst": "..." }`. Chris' egne ord om dagen: hvad der skete, og hvordan det føltes. Én pr. dag, så hent den gamle først, hvis noget skal føjes til. Ren tekst, højst 8000 tegn. Slettes med `{ "slags": "dagsnoter", "id": "2027-01-04" }`.

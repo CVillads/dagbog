@@ -95,9 +95,18 @@ details { margin-top: 18px; } summary { cursor: pointer; font-weight: 600; min-h
 .formel { font-family: "STIX Two Math", Cambria, Georgia, serif; font-size: 19px; margin: 8px 0; line-height: 1.7; } details p { max-width: 70ch; }
 .rul { overflow-x: auto; }
 
+.skjult { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.skaev .aar { flex: 1; align-content: space-between; margin-bottom: 14px; }
+.skaev { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); margin-top: 14px; }
+#ord { display: block; margin-top: 14px; } #ord button { margin-top: 10px; } textarea { resize: vertical; line-height: 1.5; }
+.ark > .ord { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); white-space: pre-line; }
+span.idag { color: var(--cykling); font-weight: 700; } .fremtid { background: none; border: 1px dashed var(--line); }
+.billede { display: grid; grid-template-columns: auto 1fr auto auto; gap: 12px 16px; align-items: center; margin-top: 18px; } .billede b, .billede small { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bjaelke i { display: block; height: 18px; border-radius: 0 4px 4px 0; background: var(--k); }
+
 dialog { border: 1px solid var(--line); border-radius: 22px; background: var(--paper); color: inherit; padding: 26px; width: min(460px, calc(100vw - 32px)); } dialog::backdrop { background: rgba(31, 27, 22, .4); }
 form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; } form > * { grid-column: span 2; } form > .halv { grid-column: span 1; }
-label { font-size: 14px; font-weight: 600; display: block; } input, select { width: 100%; font: 16px Inter, system-ui, sans-serif; min-height: 44px; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; }
+label { font-size: 14px; font-weight: 600; display: block; } input, select, textarea { width: 100%; font: 16px Inter, system-ui, sans-serif; min-height: 44px; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; }
 .knapper { display: flex; gap: 10px; flex-wrap: wrap; } .fejl { color: #b01c4e; margin: 0; }
 #tip { position: fixed; z-index: 9; pointer-events: none; max-width: 260px; background: var(--text); color: var(--paper); border-radius: 10px; padding: 8px 11px; font-size: 14px; line-height: 1.4; white-space: pre-line; }
 
@@ -105,6 +114,7 @@ label { font-size: 14px; font-weight: 600; display: block; } input, select { wid
   .top, main, .besked { padding-inline: 16px; }
   .top { padding-top: 14px; } .faner { order: 3; width: 100%; overflow-x: auto; margin-inline: -4px; } .faner a { padding-inline: 11px; font-size: 14px; flex: none; } .skift { width: 100%; justify-content: space-between; }
   .tre, .to { grid-template-columns: minmax(0, 1fr); gap: 0; } .ark { padding: 20px 16px; border-radius: 18px; }
+  .billede { gap: 10px; font-size: 14px; } .billede > span:first-child, .billede > small + span { max-width: 92px; }
   .fordeling { grid-template-columns: minmax(0, 1fr); gap: 20px; } .knap.sidst { margin-left: 0; }
   .kalender { grid-template-columns: 26px repeat(7, minmax(0, 1fr)); } .timer span { right: 4px; } .post { padding: 0; } .post span { display: none; } .loes .post { min-height: 16px; }
   table { font-size: 14px; } td, th { padding-left: 8px; }

@@ -35,11 +35,11 @@ test('upload kræver nøglen, og er lukket uden en', async () => {
 });
 test('gem, ret, afvis, hent og slet', async () => {
   const env = { DB, UDEN_LOGIN: 'ja' }, t = { id: 'tid-1', dato: '2027-01-04', start: '23:00', slut: '07:00', kategori: 'soevn', tekst: 'Søvn' };
-  let r = await (await kald(env, '/dagbog/api/data', json({ tid: [t, { ...t, id: 'b', kategori: 'x' }], ugenoter: [{ id: '2027-W01', tekst: 'Fin uge' }] }))).json();
-  assert.equal(r.gemt, 2); assert.equal(r.afvist[0].nr, 1);
+  let r = await (await kald(env, '/dagbog/api/data', json({ tid: [t, { ...t, id: 'b', kategori: 'x' }], ugenoter: [{ id: '2027-W01', tekst: 'Fin uge' }], dagsnoter: [{ dato: '2027-01-04', tekst: 'God dag' }] }))).json();
+  assert.equal(r.gemt, 3); assert.equal(r.afvist[0].nr, 1);
   await kald(env, '/dagbog/api/data', json({ tid: [{ ...t, slut: '06:00' }], vaegt: [{ dato: '2027-01-04', kg: 79 }] }));
   r = await (await kald(env, '/dagbog/api/data?fra=2027-01-01&til=2027-01-31')).json();
-  assert.equal(r.tid.length, 1); assert.equal(r.tid[0].minutter, 420); assert.equal(r.vaegt[0].kg, 79); assert.equal(r.vaegt.length, 1); assert.equal(r.ugenoter.length, 1);
+  assert.equal(r.tid.length, 1); assert.equal(r.tid[0].minutter, 420); assert.equal(r.vaegt[0].kg, 79); assert.equal(r.vaegt.length, 1); assert.equal(r.ugenoter.length, 1); assert.deepEqual(r.dagsnoter, [{ dato: '2027-01-04', tekst: 'God dag' }]);
   await kald(env, '/dagbog/api/data', json({ slet: [{ slags: 'tid', id: 'tid-1' }] }));
   assert.equal((await (await kald(env, '/dagbog/api/data')).json()).tid.length, 0);
   assert.equal((await kald(env, '/dagbog/api/data', { method: 'POST', body: '{}' })).status, 415);

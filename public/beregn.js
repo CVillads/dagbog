@@ -47,6 +47,12 @@ const Beregn = (() => {
     return s;
   };
 
+  // Minutter pr. dag i hver kategori. Der deles kun med de dage, der er logget noget på, så glemte dage ikke trækker ned.
+  function prDag(poster, fra, til) {
+    const l = imellem(poster, fra, til), n = new Set(l.map(p => p.dato)).size, s = prKategori(l);
+    return { dage: n, kat: Object.fromEntries(Object.entries(s).map(([k, m]) => [k, m / n])) };
+  }
+
   // Årsmålet mod en jævn plan: M km fordelt ligeligt over årets D dage.
   function maal(akt, type, aar, M, idag) {
     const D = dage(`${aar}-01-01`, `${+aar + 1}-01-01`);
@@ -123,6 +129,6 @@ const Beregn = (() => {
     return { ...nu, iGang, nu: tal(nu.fra, til), sidst: tal(f.fra, fTil) };
   }
 
-  return { plus, dage, ugedag, mandag, ugeId, min, imellem, sum, udenDubletter, tidsposter, prKategori, maal, akkumuleret, uger, vaegt, haeldning, periode, rapport, NAVN };
+  return { plus, dage, ugedag, mandag, ugeId, min, imellem, sum, udenDubletter, tidsposter, prKategori, prDag, maal, akkumuleret, uger, vaegt, haeldning, periode, rapport, NAVN };
 })();
 if (typeof module !== 'undefined') module.exports = Beregn;

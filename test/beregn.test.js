@@ -53,3 +53,7 @@ test('en periode i gang sammenlignes med lige så mange dage', () => {
   const r = B.rapport({ poster: [p('2027-01-04', 60), p('2027-01-08', 99), p('2027-01-11', 30)], akt: [], vaegt: [] }, 'uge', '2027-01-13', '2027-01-13');
   assert.equal(r.iGang, true); assert.equal(r.sidst.til, '2027-01-06'); assert.equal(r.sidst.minutter, 60); assert.equal(r.nu.minutter, 30);
 });
+test('minutter pr. dag deler kun med loggede dage', () => {
+  const p = (dato, minutter) => ({ dato, minutter, kategori: 'arbejde' });
+  assert.deepEqual(B.prDag([p('2027-01-04', 60), p('2027-01-04', 60), p('2027-01-06', 60), p('2027-02-01', 999)], '2027-01-04', '2027-01-10'), { dage: 2, kat: { arbejde: 90 } });
+});
