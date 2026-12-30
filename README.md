@@ -22,7 +22,7 @@ Der må aldrig ligge rigtige data i repoet.
 
 ## Sæt den online (én gang)
 
-1. Cloudflare → *Workers & Pages* → *Create* → *Import a repository* → `dagbog`. Kommandoen er `npx wrangler deploy`. Derefter lægges hvert push til `main` online automatisk. Databasen `dagbog` oprettes ved første deploy. Sker det ikke, så opret den under *Storage & Databases → D1*, og skriv dens `database_id` i `wrangler.toml`.
+1. Cloudflare → *Workers & Pages* → *Create* → *Import a repository* → `dagbog`. Kommandoen er `npx wrangler deploy`. Produktionsgrenen (*Settings → Builds → Production branch*) skal være `main`; hvert push dertil lægges online automatisk. Databasen `dagbog` oprettes ved første deploy. Sker det ikke, så opret den under *Storage & Databases → D1*, og skriv dens `database_id` i `wrangler.toml`.
 2. Login genbruger det fælles login. Det kræver, at `/log-ind?til=dagbog` findes i repoet `Stock_Portfolio`. Læg **ikke** `/dagbog` ind som *Destination* på Access-appen, for så virker forsiden og upload ikke.
 3. Under workerens *Settings → Variables and Secrets* lægges de hemmeligheder, der skal bruges:
    - `DAGBOG_NOEGLE`: en lang tilfældig kode, som den daglige log sender data med. Uden den er upload lukket.
