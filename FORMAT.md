@@ -66,6 +66,7 @@ Kategorier: `arbejde`, `traening`, `projekter` (egne projekter og læring), `soc
 | `navn` | nej | `Aftentur` |
 
 **Dubletter:** send bare det hele. Samme tur i to kilder (samme `type` og dato, start højst 15 minutter fra hinanden) tælles én gang af siden. Forrang: Hevy for styrke, ellers Strava, så Garmin.
+**Skrevet i hånden eller fortalt til loggen:** `kilde: "manuel"`, id som `manuel-<dato>-<type>-1`. Uden `start` viger det senere for ét pas af samme type samme dag fra en app, så intet tælles dobbelt. Kilometer tæller kun mod årsmålet, når de ligger her og ikke i `tid`.
 **Træning i tidsregnskabet:** aktiviteter kommer selv med under Træning. Har den daglige log allerede en `traening`-post for samme pas, tælles passet kun én gang.
 
 ## `vaegt`

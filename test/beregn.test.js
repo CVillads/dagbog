@@ -22,6 +22,17 @@ test('samme tur fra Strava og Garmin tælles én gang, Strava vinder', () => {
   const l = B.udenDubletter([{ ...a, id: 'g', kilde: 'garmin', start: '17:10' }, { ...a, id: 's', kilde: 'strava', start: '17:12' }, { ...a, id: 's2', kilde: 'strava', start: '17:20' }, { ...a, id: 'g2', kilde: 'garmin', start: '20:00' }]);
   assert.deepEqual(l.map(p => p.id), ['s', 's2', 'g2']);
 });
+test('et pas skrevet i hånden viger for samme pas fra en app, men kun ét for ét', () => {
+  const a = { type: 'cykling', dato: '2027-01-05', km: 40, minutter: 90 };
+  const l = B.udenDubletter([{ ...a, id: 'm1', kilde: 'manuel' }, { ...a, id: 'm2', kilde: 'manuel' }, { ...a, id: 'g', kilde: 'garmin', start: '17:10' }, { ...a, id: 'm3', kilde: 'manuel', type: 'loeb' }]);
+  assert.deepEqual(l.map(p => p.id).sort(), ['g', 'm2', 'm3']);
+});
+test('dage før dagbogen blev taget i brug tæller ikke som glemte', () => {
+  const d = { start: '2026-12-30', poster: [], akt: [], vaegt: [] };
+  assert.equal(B.rapport(d, 'aar', '2026-12-31', '2026-12-31').nu.fraStart, 2);
+  assert.equal(B.rapport(d, 'maaned', '2027-01-03', '2027-01-03').nu.fraStart, 3);
+  assert.equal(B.rapport({ ...d, start: undefined }, 'uge', '2027-01-03', '2027-01-03').nu.fraStart, 7);
+});
 test('årsmål: jævn plan, krævet tempo og prognose', () => {
   const akt = [{ type: 'cykling', dato: '2027-01-10', km: 300 }, { type: 'loeb', dato: '2027-01-10', km: 10 }];
   const x = B.maal(akt, 'cykling', '2027', 10000, '2027-01-10');

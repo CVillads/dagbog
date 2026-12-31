@@ -16,10 +16,13 @@ const Beregn = (() => {
   const sum = (l, f) => l.reduce((s, p) => s + (f(p) || 0), 0);
 
   // Samme pas fra flere kilder tælles én gang: samme type og dag, og start højst 15 minutter fra hinanden.
+  // Et pas, du selv har skrevet ind uden klokkeslæt, viger for ét pas af samme type samme dag fra en app.
   function udenDubletter(akt) {
     const rang = p => (p.type === 'styrke' ? ['hevy', 'strava', 'garmin'] : ['strava', 'garmin', 'hevy']).indexOf(p.kilde) + 1 || 4;
-    const ud = [];
+    const ud = [], brugt = new Set();
     for (const p of [...akt].sort((a, b) => rang(a) - rang(b))) {
+      const app = p.kilde === 'manuel' && !p.start && ud.find(q => q.kilde !== 'manuel' && q.type === p.type && q.dato === p.dato && !brugt.has(q.id));
+      if (app) { brugt.add(app.id); continue; }
       if (!ud.some(q => q.kilde !== p.kilde && q.type === p.type && q.dato === p.dato && q.start && p.start && Math.abs(min(q.start) - min(p.start)) <= 15)) ud.push(p);
     }
     return ud.sort((a, b) => (a.dato + (a.start || '')).localeCompare(b.dato + (b.start || '')));
@@ -37,7 +40,7 @@ const Beregn = (() => {
       if (medTid) continue;
       const uden = kand.find(t => !t.start || !a.start);
       if (uden) { brugt.add(uden.id); continue; }
-      if (a.minutter > 0) ud.push({ id: 'akt-' + a.id, dato: a.dato, start: a.start, minutter: a.minutter, kategori: 'traening', tekst: a.navn || NAVN[a.type], fraApp: true });
+      if (a.minutter > 0) ud.push({ id: 'akt-' + a.id, dato: a.dato, start: a.start, minutter: a.minutter, kategori: 'traening', tekst: a.navn || NAVN[a.type], fraApp: true, akt: a });
     }
     return ud;
   }
@@ -152,6 +155,7 @@ const Beregn = (() => {
     }
     return { fra: `${aar}-01-01`, til: `${aar}-12-31`, foer: `${aar - 1}-01-01`, efter: `${aar + 1}-01-01` };
   }
+  // fraStart er antallet af dage, siden dagbogen blev taget i brug (d.start), så tiden før ikke tæller som glemte dage.
   // Tallene til en rapport. Er perioden i gang, sammenlignes der med lige så mange dage af den forrige.
   function rapport(d, slags, dato, idag) {
     const nu = periode(slags, dato), til = nu.til < idag ? nu.til : idag, iGang = nu.til > idag;
@@ -160,7 +164,7 @@ const Beregn = (() => {
       const poster = imellem(d.poster, a, b), akt = imellem(d.akt, a, b), v = imellem(d.vaegt, a, b);
       const t = x => akt.filter(p => p.type === x);
       return {
-        fra: a, til: b, dage: Math.max(0, dage(a, b) + 1), kat: prKategori(poster), minutter: sum(poster, p => p.minutter),
+        fra: a, til: b, dage: Math.max(0, dage(a, b) + 1), fraStart: Math.max(0, dage(d.start > a ? d.start : a, b) + 1), kat: prKategori(poster), minutter: sum(poster, p => p.minutter),
         logget: new Set(poster.map(p => p.dato)).size, cykling: sum(t('cykling'), p => p.km), loeb: sum(t('loeb'), p => p.km),
         styrke: t('styrke').length, vaegt: v.length ? v[v.length - 1].snit : null, vaegtDage: v.length,
       };
